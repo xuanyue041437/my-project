@@ -50,7 +50,7 @@ const files = ['./', app, font('boku'), font('kai'), font('num'), 'manifest.webm
 put('sw.js', `const V='pomo-${ver}',FILES=${JSON.stringify(files)},HOME=new URL('./',self.registration.scope).href;
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('pomo-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
-const home=async r=>{const saved=()=>caches.match(HOME);try{const net=fetch(r).then(q=>{if(q.ok){const c=q.clone();caches.open(V).then(k=>k.put(HOME,c));}return q;});net.catch(()=>{});const slow=new Promise(z=>setTimeout(z,4000)).then(saved).then(q=>q||net);return await Promise.race([net,slow]);}catch{return await saved()||Response.error();}};
+const home=async r=>{const saved=()=>caches.match(HOME);try{const net=fetch(r.url,{cache:'no-cache'}).then(q=>{if(q.ok){const c=q.clone();caches.open(V).then(k=>k.put(HOME,c));}return q;});net.catch(()=>{});const slow=new Promise(z=>setTimeout(z,4000)).then(saved).then(q=>q||net);return await Promise.race([net,slow]);}catch{return await saved()||Response.error();}};
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||!r.url.startsWith(HOME))return;const u=r.url.split('#')[0];if(r.mode==='navigate'){if(u.split('?')[0]===HOME||u.split('?')[0]===HOME+'index.html')e.respondWith(home(r));return;}if(FILES.some(f=>new URL(f,HOME).href===u))e.respondWith(caches.match(u).then(q=>q||fetch(r)));});
 `);
 console.log(app, (js.length / 1024).toFixed(0) + ' KB', '版本', ver);
