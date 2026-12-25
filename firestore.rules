@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function me() { return request.auth.uid; }
+    function signed() { return request.auth != null; }
+    function pair(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function friends(id) {
+      return get(/databases/$(database)/documents/friends/$(pair(me(), id))).data.ok == true;
+    }
+
+    // 帳號設定：只有本人看得到。使用者名稱建立後不能改。
+    match /users/{uid} {
+      allow get: if signed() && me() == uid;
+      allow create: if signed() && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'start', 'tpl'])
+        && request.resource.data.name is string
+        && request.resource.data.name.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.start is int
+        && request.resource.data.tpl is bool
+        && getAfter(/databases/$(database)/documents/names/$(request.resource.data.name)).data.uid == uid;
+      allow delete: if signed() && me() == uid;
+
+      // 課表內容：只有本人能讀寫。
+      match /sem/{n} {
+        allow read, delete: if signed() && me() == uid;
+        allow create, update: if signed() && me() == uid && n.matches('^[0-7]$')
+          && request.resource.data.keys().hasOnly(['list'])
+          && request.resource.data.list is list && request.resource.data.list.size() <= 200;
+      }
+    }
+
+    // 使用者名稱對照：登入後可以查「某個名稱是誰」，但不能列出全部名單。
+    match /names/{name} {
+      allow get: if signed();
+      allow create: if signed()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == me()
+        && getAfter(/databases/$(database)/documents/users/$(me())).data.name == name;
+      allow delete: if signed() && resource.data.uid == me();
+    }
+
+    // 有課的時段（不含課名）：本人和已接受的好友看得到。
+    match /busy/{uid} {
+      allow get: if signed() && (me() == uid || friends(uid));
+      allow create, update: if signed() && me() == uid
+        && request.resource.data.keys().hasOnly(['t'])
+        && request.resource.data.t is map && request.resource.data.t.size() <= 12;
+      allow delete: if signed() && me() == uid;
+    }
+
+    // 好友關係：一方邀請，另一方接受；任何一方都能解除。
+    match /friends/{id} {
+      function d() { return request.resource.data; }
+      function peer() { return d().u[0] == me() ? d().u[1] : d().u[0]; }
+      allow read: if signed() && me() in resource.data.u;
+      allow create: if signed()
+        && d().keys().hasOnly(['u', 'from', 'ok', 'n'])
+        && d().u is list && d().u.size() == 2 && d().u[0] < d().u[1]
+        && id == d().u[0] + '_' + d().u[1]
+        && me() in d().u && d().from == me() && d().ok == false
+        && d().n is map && d().n.keys().hasOnly(d().u)
+        && d().n[me()] == get(/databases/$(database)/documents/users/$(me())).data.name
+        && get(/databases/$(database)/documents/names/$(d().n[peer()])).data.uid == peer();
+      allow update: if signed() && me() in resource.data.u && resource.data.from != me()
+        && d().diff(resource.data).affectedKeys().hasOnly(['ok']) && d().ok == true;
+      allow delete: if signed() && me() in resource.data.u;
+    }
+  }
+}
