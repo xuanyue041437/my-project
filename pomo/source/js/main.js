@@ -204,9 +204,14 @@ function frame(now) {
   if (mode === 'play') { pace(raw); if ((midT += dt) > 9) saveMid(); }
 }
 const EV = { ring: ['包圍', '牠們從四面圍過來了，挑一邊突圍'], riders: ['鬼騎', '離開紅線'], rows: ['列陣', '兵卒排成隊伍逼近'], nest: ['蠱甕', '先打破甕，蠱才會停'] };
+// 打不開的時候，把原因寫在畫面上，不要一直停在載入條
+function fail(t, e) {
+  if ($('nogl')) return; const m = String(e?.message || e || '').slice(0, 160).replace(/[<&]/g, ''); document.body.insertAdjacentHTML('beforeend', `<div id="nogl"><div><h2>沒有開成功</h2><p>${t}</p>${m ? `<p class="note">${m}</p>` : ''}<div class="ft"><button class="btn go" data-re>重新整理</button>${WEB && navigator.clipboard ? '<button class="btn" data-cp>複製網址</button>' : ''}</div></div></div>`);
+  $('nogl').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.re !== undefined) location.reload(); else navigator.clipboard.writeText(location.href.split(/[?#]/)[0]).then(() => { b.textContent = '複製好了'; }).catch(() => {}); };
+}
 async function boot(hot) {
   store.load(hot?.d); const linked = store.link().then(v => { if (v && mode === 'title' && !stack.length) toTitle(); }), bar = document.querySelector('#boot i'); try { await Promise.all([document.fonts.load('40px Boku', '破墨燎燼'), document.fonts.load('20px Kai', '破墨'), document.fonts.load('40px Num', '0123')]); } catch { /* 字型沒載到就用系統字 */ }
-  try { R = new Renderer(cv); } catch { document.body.insertAdjacentHTML('beforeend', '<div id="nogl"><p>這個瀏覽器沒有開啟 WebGL2，畫不出水墨。<br>請換一個瀏覽器，或更新系統後再試。</p></div>'); return; }
+  try { R = new Renderer(cv); } catch (e) { fail(/no-webgl2/.test(e?.message) ? '這個瀏覽器沒有開啟 WebGL2，畫不出水墨。請改用 Safari 或 Chrome 打開。' : '這支手機的繪圖功能出了問題，畫不出水墨。請換一個瀏覽器，或更新系統後再試。', e); return; }
   // 手機的圖縮到四分之三：畫面上看不出差別，記憶體省一半
   const mk = f => buildAtlas(f, 4096, touch && store.d.set.q !== 'high' ? .75 : 1); R.setup(await mk(p => { bar.style.width = 4 + p * 92 + '%'; })); R.rebuild = () => mk(); A = new Sound(); P = new Painter(); g = new Game(R, A, { on: { level: () => { if (mode === 'play') levelUp(); }, dead, boss: (k, b) => { const B = BOSSES[k], q = $('bs'); q.querySelector('.n').textContent = B.n; H.bh = null; show('bs'); say(`<b style="font-size:52px">${B.n}</b>${B.src}`, 3.4); hap('boss'); }, bossDown: () => { show('bs', false); hap('won'); }, event: k => { if (EV[k] && (!(msgT > 0) || msgI)) say(`<b>${EV[k][0]}</b>${EV[k][1]}`, 2.4); }, dusk: night, hurt: () => hap('hurt'), cut: () => hap('cut'), heavy: () => hap('heavy'), guard: () => hap('guard'), jar: () => hap('jar'), dodge: () => hap('dodge'), fade: () => A.fade(),
     ready: () => { const d = $('dash'); d.classList.remove('rdy'); void d.offsetWidth; d.classList.add('rdy'); if (mode === 'play') feel('ready'); }, ink: v => { store.d.ink += v; store.save(); },
@@ -214,4 +219,5 @@ async function boot(hot) {
   let i = 0; const warm = () => { if (i < ARM_IDS.length * 2) { const k = ARM_IDS[i >> 1]; pic(k, i & 1, 62); i++; setTimeout(warm, 40); } }; setTimeout(warm, 1200); if (WEB) dl = saver; else window.claude?.use?.('downloads').then(d => { dl = d; }).catch(() => {}); window.claude?.hot?.snapshot?.(() => ({ d: store.d }));
 }
 window.__pomo = { get g() { return g; }, get R() { return R; }, get P() { return P; }, get A() { return A; }, get mode() { return mode; }, get scene() { return scene; }, store, enter, begin, book, stack, pad, settings, apply, startTrain, cleared, finale, toTitle, levelUp, shop, dead, quality, get frame() { return frame; } };
-if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data ?? {});
+const go = hot => boot(hot).catch(e => { console.error(e); fail('載入時出了問題，請重新整理再試一次。', e); });
+if (window.claude?.hot?.ready) window.claude.hot.ready(go); else go(window.claude?.hot?.data ?? {});
