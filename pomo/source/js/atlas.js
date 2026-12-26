@@ -15,6 +15,8 @@ import './art-fx.js';
 import './art-polish.js';
 import './art-face.js';
 import './art-fit.js';
+import './art-crop.js';
+import { solo } from './beast.js';
 import { FOES, SETS, REACT, MAPS, MBY } from './data.js';
 import { PROPS } from './maps.js';
 
@@ -32,8 +34,10 @@ export function pageOf(id) {
   if (id === 'title') return ['portrait', 'zyhead', 'zyseg', 'pine', 'taohua', 'maple']; const L = new Set(); if (id.endsWith('+')) { for (const G of MBY[id.slice(0, -1)].seg) for (const k of [...BOSSART[G.boss], ...(CALLS[G.boss] || [])]) L.add(k); return [...L].filter(k => ART[k]); }
   for (const q of PROPS[id]) L.add(q[0]); for (const G of MBY[id].seg) { for (const [, m] of G.mix) for (const k in m) L.add(k); for (const e of G.ev) L.add(e[2]); } if (L.has('jiao')) L.add('jiaoseg'); if (L.has('mingshe')) L.add('mingseg'); return [...L].filter(k => ART[k]);
 }
-function paint(g, name, f, K) { const a = ART[name]; g.save(); g.scale(K, K); g.translate(a.ax, a.ay); const k = new Ink(g, 11 + name.length * 7); k.k = K; a.d(k, f); g.restore(); return k; }
+export function paint(g, name, f, K) { const a = ART[name]; g.save(); g.scale(K, K); g.translate(a.ax, a.ay); const k = new Ink(g, 11 + name.length * 7); k.k = K; solo(name, g.canvas, () => a.d(k, f)); g.restore(); return k; }
 
+// 每畫這麼多毫秒就讓一次手。讀取畫面全黑的時候可以多畫一點
+export const PACE = { ms: 14 };
 // 把一批圖排進一張大畫布。Q 是縮圖的倍率：手機用 .75
 async function pack(names, onP, maxH, Q, extra = []) {
   const jobs = [...extra]; for (const n of names) { const a = ART[n]; if (!a) continue; for (let f = 0; f < a.n; f++) jobs.push({ n, f, a, w: Math.ceil(a.w * a.s * Q), h: Math.ceil(a.h * a.s * Q) }); }
@@ -44,7 +48,7 @@ async function pack(names, onP, maxH, Q, extra = []) {
     if (j.slot != null) rects['slot' + j.slot] = { x: j.x, y: j.y, ...uv(j) };
     else if (j.ch) { const d = /[0-9%+−×,.]/.test(j.ch), gp = j.gp || GP; G.save(); G.beginPath(); G.rect(j.x - 6, j.y - 6, j.w + 12, j.h + 12); G.clip(); G.font = `${gp}px ${d ? 'Num,Kai' : 'Boku,Kai'},serif`; G.textAlign = 'center'; G.textBaseline = 'middle'; G.lineJoin = 'round'; G.lineWidth = 11 * gp / GP; G.strokeStyle = '#000'; G.fillStyle = '#fff'; const cx = j.x + j.w / 2, cy = j.y + j.h / 2 + 3 * gp / GP; G.strokeText(j.ch, cx, cy); G.fillText(j.ch, cx, cy); G.restore(); rects['g' + j.ch] = { ...uv(j), w: j.w / gp, h: j.h / gp }; }
     else { tmp.width = j.w; tmp.height = j.h; tg.lineCap = tg.lineJoin = 'round'; const k = paint( /* 畫布剛好一張圖大，分層打光才不會白白多算 */ tg, j.n, j.f, j.a.s * Q); k.grain(j.w, j.h, .13); G.drawImage(tmp, 0, 0, j.w, j.h, j.x, j.y, j.w, j.h); (rects[j.n] ||= [])[j.f] = { ...uv(j), w: j.a.w, h: j.a.h, ax: j.a.ax, ay: j.a.ay }; }
-    i++; if (performance.now() - t > 14) { onP?.(i / jobs.length); await new Promise(r => setTimeout(r)); t = performance.now(); }
+    i++; if (performance.now() - t > PACE.ms) { onP?.(i / jobs.length); await new Promise(r => setTimeout(r)); t = performance.now(); }
   }
   tmp.width = tmp.height = 1; return { canvas: big, rects, W, H };
 }

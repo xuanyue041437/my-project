@@ -1,10 +1,11 @@
 // 首領的全身像：把翅膀、尾巴、頭接起來。只給介面用（選路、妖獸圖鑑），戰鬥裡是分開畫、會動的
 import { ART } from './art.js';
 import { C, Ink, mk } from './brush.js';
+import { solo } from './beast.js';
 import { lerp, TAU } from './util.js';
 const cos = Math.cos, sin = Math.sin, PI = Math.PI, at = Math.atan2, hyp = Math.hypot;
 // 每個零件先畫在自己大小的紙上，再貼過去；同一節身體用很多次也只畫一次
-const bits = new Map(), bit = (n, f, K, dim) => { const key = n + f + '|' + K + '|' + dim, a = ART[n]; let c = bits.get(key); if (c) return c; c = mk(Math.ceil(a.w * K), Math.ceil(a.h * K)); const g = c.getContext('2d'); g.scale(K, K); g.translate(a.ax, a.ay); const k = new Ink(g, 11 + n.length * 7); k.k = K; a.d(k, f); if (dim) { g.globalCompositeOperation = 'source-atop'; g.globalAlpha = dim; g.fillStyle = '#17151a'; g.fillRect(-400, -400, 800, 800); } bits.set(key, c); return c; };
+const bits = new Map(), bit = (n, f, K, dim) => { const key = n + f + '|' + K + '|' + dim, a = ART[n]; let c = bits.get(key); if (c) return c; c = mk(Math.ceil(a.w * K), Math.ceil(a.h * K)); const g = c.getContext('2d'); g.scale(K, K); g.translate(a.ax, a.ay); const k = new Ink(g, 11 + n.length * 7); k.k = K; solo(n, c, () => a.d(k, f)); if (dim) { g.globalCompositeOperation = 'source-atop'; g.globalAlpha = dim; g.fillStyle = '#17151a'; g.fillRect(-400, -400, 800, 800); } bits.set(key, c); return c; };
 const put = (k, n, f, x, y, o = {}) => { const g = k.g, s = o.s || 1, a = ART[n], T = g.getTransform(); g.save(); g.translate(x, y); g.rotate(o.rot || 0); g.scale((o.sx || 1) * s, (o.sy || 1) * s); g.imageSmoothingQuality = 'high'; g.drawImage(bit(n, f, Math.ceil(hyp(T.a, T.b) * 2) / 2, o.dim || 0), -a.ax, -a.ay, a.w, a.h); g.restore(); };
 const fan = (k, art, n, x, y, lo, hi, s) => { const L = [...Array(n).keys()].sort((a, b) => Math.abs(b - (n - 1) / 2) - Math.abs(a - (n - 1) / 2)); for (const i of L) put(k, art, [2, 3, 1, 2, 3, 2, 1, 3, 2][i], x, y, { sx: -1, rot: lerp(lo, hi, i / (n - 1)), s: s * (1 + .07 * sin(i * 2.4)) }); };
 const face = (id, w, h, ax, ay, d) => { ART['p_' + id] = { w, h, ax, ay, n: 1, s: 1, face: 1, pol: 1, d(k, f) { d(k, f); bits.clear(); } }; };
