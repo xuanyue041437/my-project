@@ -202,10 +202,10 @@ export class Renderer {
   puff(x, y, r, c, a, age, hot, seed = 0) { this.disc(x, y, r * 1.25, r * 1.25, 0, 1.25, c, a, age, hot[0], hot[1], hot[2], 9, seed, 0, 0); }
   num(str, x, y, sz, c, a = 1, rim = 0, tight = .8) { let w = 0; for (const ch of str) w += (this.rc['g' + ch]?.w || .3) * tight; let X = x - w * sz / 2; for (const ch of str) { const r = this.rc['g' + ch]; if (!r) { X += .3 * sz; continue; } const k = r.w * tight * sz, m = X + k / 2, hw = r.w * sz / 2, hh = r.h * sz / 2; this.q(m - hw, y - hh, m + hw, y - hh, m - hw, y + hh, m + hw, y + hh, r.u0, r.v0, r.u1, r.v0, r.u0, r.v1, r.u1, r.v1, c, a, 0, 0, 0, 0, 8, 0, rim, 0); X += k; } }
   // 滴進紙裡的墨，會跟著水流散開；c 是真正的顏色
-  ink(x, y, r, k, c = INK) { const s = this.sd; if (s.n >= s.m || !this.seen(x, y, 80)) return; const o = s.n++ * 8, d = s.d; d[o] = x; d[o + 1] = y; d[o + 2] = r; d[o + 3] = Math.random(); d[o + 4] = -Math.log(Math.max(c[0], .04)) * .33 * k; d[o + 5] = -Math.log(Math.max(c[1], .04)) * .33 * k; d[o + 6] = -Math.log(Math.max(c[2], .04)) * .33 * k; d[o + 7] = 0; }
+  ink(x, y, r, k, c = INK) { const s = this.sd; k *= this.inkK ?? 1; if (s.n >= s.m || !this.seen(x, y, 80)) return; const o = s.n++ * 8, d = s.d; d[o] = x; d[o + 1] = y; d[o + 2] = r; d[o + 3] = Math.random(); d[o + 4] = -Math.log(Math.max(c[0], .04)) * .33 * k; d[o + 5] = -Math.log(Math.max(c[1], .04)) * .33 * k; d[o + 6] = -Math.log(Math.max(c[2], .04)) * .33 * k; d[o + 7] = 0; }
   push(x, y, r, vx, vy, rad = 0, sw = 0) { const s = this.sv; if (s.n >= s.m) return; const o = s.n++ * 8; s.d.set([x, y, r, 0, vx, vy, rad, sw], o); }
   // 留在紙上的痕跡（一直到這一卷結束）
-  stamp(fn) { const b = this.b; this.b = this.stamps; fn(this); this.b = b; }
+  stamp(fn) { const b = this.b, a = this.am; this.b = this.stamps; this.am = this.stK ?? 1; fn(this); this.b = b; this.am = a; }
   // 永遠看得清楚的一層：傷害數字與破墨的字，不受晝夜與黑暗影響
   over(fn) { const b = this.b; this.b = this.top; fn(this); this.b = b; }
   shock(x, y, amp = 1, speed = 520) { if (this.shocks.length > 3) this.shocks.shift(); this.shocks.push({ x, y, amp, speed, t: 0 }); }

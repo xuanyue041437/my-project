@@ -3,8 +3,8 @@
 const K = 'pomo.v1', G = 'pomo.scroll.v1', OLD = { lu: 'lun', teng: 'yuan' };
 // 設定的預設值。操作：stick 搖桿模式、ss 大小、so 透明度、sens 推多遠才全速、sp／dp 自己擺的位置、ds 輕功鈕大小、tap 點畫面也是輕功、aim2 第二指瞄準
 // 回饋：vib 震動 0～3、viba 連小動作也震、ui 操作音、ns 數字大小、stop 命中停頓、shake 晃動、flash 閃光、low 低血量提醒
-// 畫面：cam 鏡頭、fxa 自己特效的濃淡、bc 敵彈顏色、dot 判定點、ptr 道具方向。敵彈：bd 數量、bv 速度、ad 自動閃避
-export const SET = { m: .7, s: .9, stick: 'fix', ss: 1, so: .8, sens: 1, sp: null, dp: null, ds: 1, tap: true, aim: 'auto', aim2: true, vib: 2, viba: true, ui: true, nums: 2, ns: 1, stop: true, shake: 1, flash: true, low: true, q: 'auto', cam: 'std', fxa: 1, bc: 0, dot: true, ptr: true, bd: 1, bv: 1, ad: false };
+// 畫面：cam 鏡頭、fxa 自己特效的濃淡、fxd 後期自動變淡、bc 敵彈顏色、dot 判定點、ptr 道具方向。敵彈：bd 數量、bv 速度、ad 自動閃避
+export const SET = { m: .7, s: .9, stick: 'fix', ss: 1, so: .8, sens: 1, sp: null, dp: null, ds: 1, tap: true, aim: 'auto', aim2: true, vib: 2, viba: true, ui: true, nums: 2, ns: 1, stop: true, shake: 1, flash: true, low: true, q: 'auto', cam: 'std', fxa: 1, fxd: true, bc: 0, dot: true, ptr: true, bd: 1, bv: 1, ad: false };
 // 舊版的設定：震動原本是開關，「減少閃光與震動畫面」拆成兩項
 const fixSet = s => { if (!s) return {}; s = { ...s }; if (typeof s.vib === 'boolean') s.vib = s.vib ? 2 : 0; if (s.calm) { s.shake = .2; s.flash = false; } delete s.calm; return s; };
 const base = () => ({ v: 1, at: 0, ink: 0, ups: { bi: 0, mo: 0, zhi: 0, yan: 0 }, run: null, mid: null, diff: 'nong', first: 'jian', met: {}, beat: {}, evo: {}, eyes: null, seen: {}, last: [], best: { stage: 0, loop: 0 }, st: { runs: 0, wins: 0, kills: 0, time: 0 }, tut: 0, set: { ...SET } });

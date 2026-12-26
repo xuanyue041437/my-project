@@ -9,7 +9,7 @@ const TABS = [['ctl', '操作'], ['fb', '回饋'], ['pic', '畫面'], ['bul', '�
 const MODE = { fix: '底盤固定在原地。拇指往哪邊推，人就往哪邊走。', float: '手指碰到哪裡，搖桿就出現在哪裡，放開之前不會移動。', follow: '手指推出底盤時，底盤會跟著手指一起移動。' };
 const pctOf = v => Math.round(v * 100) + '%';
 // 每一頁有哪些項目會跟著「還原這一頁」回到預設
-const KEYS = { ctl: ['stick', 'ss', 'so', 'sens', 'sp', 'dp', 'ds', 'tap', 'aim', 'aim2'], fb: ['vib', 'viba', 'ui', 'nums', 'ns', 'stop', 'shake', 'flash', 'low'], pic: ['q', 'cam', 'fxa', 'bc', 'dot', 'ptr'], bul: ['bd', 'bv', 'ad'], snd: ['m', 's'] };
+const KEYS = { ctl: ['stick', 'ss', 'so', 'sens', 'sp', 'dp', 'ds', 'tap', 'aim', 'aim2'], fb: ['vib', 'viba', 'ui', 'nums', 'ns', 'stop', 'shake', 'flash', 'low'], pic: ['q', 'cam', 'fxa', 'fxd', 'bc', 'dot', 'ptr'], bul: ['bd', 'bv', 'ad'], snd: ['m', 's'] };
 
 export function settings(C, tab = null) {
   const s = C.store.d.set, touch = C.touch; let cur = tab || settings.last || (touch ? 'ctl' : 'fb'), sure = 0, stop = null; const tabs = TABS.filter(([k]) => k !== 'ctl' || touch);
@@ -31,7 +31,8 @@ export function settings(C, tab = null) {
       ${sw('stop', '命中停頓', '重擊命中時畫面停一瞬間，打起來更有力。')}${rng('shake', '畫面晃動', 0, 1, .1)}${sw('flash', '閃光', '關掉之後，亮度變化會小很多。')}${sw('low', '低血量提醒', C.canVib ? '生命低於三成時，會有心跳聲和震動。' : '生命低於三成時，會聽到心跳聲。')}${back}`,
     pic: () => `${seg('q', '畫質', '自動會依照手機的速度調整。會發燙的話，選省電。', [['auto', '自動'], ['high', '高'], ['low', '省電']])}
       ${seg('cam', '鏡頭遠近', '拉遠可以更早看到敵人和敵彈，但人物會小一點。', [['near', '近'], ['std', '標準'], ['far', '遠']])}
-      ${seg('fxa', '自己的特效', '招式太滿、看不清楚敵彈時，可以調淡。', [[1, '標準'], [.6, '淡'], [.35, '很淡']])}
+      ${seg('fxa', '自己的特效', '自己的招式一律畫在敵人底下。還是覺得太滿的話，可以再調淡。', [[1, '標準'], [.6, '淡'], [.35, '很淡'], [.14, '最淡']])}
+      ${sw('fxd', '後期自動變淡', '兵器和神兵越多，自己的特效就越淡；首領出現時再淡一點。')}
       ${seg('bc', '敵彈顏色', '', [[0, '朱紅', '<em class="bl" style="background:#b80a1a;border-color:#fff2e0"></em>'], [1, '紫', '<em class="bl" style="background:#701a9e;border-color:#fcedff"></em>'], [2, '亮黃', '<em class="bl" style="background:#ffd129;border-color:#1f1712"></em>']])}
       ${sw('dot', '判定點', '敵彈靠近時，標出身上真正會被打中的那一點。')}${sw('ptr', '道具方向', '在畫面邊緣，指出道具和最近的墨罈在哪裡。')}${C.canFull() ? '<div class="opt"><span>全螢幕</span><button class="btn" data-full>切換</button></div>' : ''}${back}`,
     bul: () => `${seg('bd', '敵彈數量', '小怪和首領都會照比例增減。', [[.5, '少'], [1, '標準'], [1.6, '多']])}${seg('bv', '敵彈速度', '', [[.78, '慢'], [1, '標準'], [1.2, '快']])}

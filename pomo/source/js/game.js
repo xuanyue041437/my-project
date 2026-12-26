@@ -103,15 +103,20 @@ export class Game {
   // 疊毒：d 是每一層每 0.5 秒的傷害
   poison(e, d, src, max = 5, n = 1) { const T = e.host || e; if (T.jar || T.dead) return 0; const w = this.sets.wudu > 1 && src !== 'wudu'; if (w) { d *= 1.6; n++; } const P = T.poi; if (P) { P.st = Math.min(max, P.st + n); P.t = 3; if (d >= P.d) { P.d = d; P.src = src; } } else T.poi = { d, st: Math.min(max, n), t: 3, acc: 0, src }; return T.poi.st; }
   num(e, v, cr, el, tick, bl, po) {
+    const T = e.host || e; if (T.boss && !e.ghost) { const q = T.na ||= { v: 0, c: 0, n: 0, t: this.t }; q.v += v; if (cr) q.c += v; q.el = el; q.n++; return; }
     if (tick) { const n = e.nq; if (n && n.src === tick && n.t < .42 && this.t - n.at < .5 && this.nums.includes(n)) { n.v += v; n.t = Math.min(n.t, .1); n.cr ||= cr; n.pop = .1; return; } }
     // 同一隻、同一個數字在很短的時間內連中，寫成「48×3」
     const l = e.nl; if (!tick && l && l.v === v && !l.cr === !cr && l.t < .3) { l.c = (l.c || 1) + 1; l.w = (String(v).length + String(l.c).length + .9) * (cr ? 5.6 : 4.2) + 2; l.t = Math.min(l.t, .06); l.pop = .1; return; }
-    // 畫面上的數字已經很多時，只留爆擊和比較大的
-    this.navg = (this.navg || v) * .94 + v * .06; if (this.nums.length > 64 && !cr && v < this.navg * 1.1) return; if (this.nums.length > 110) this.nums.shift(); const w = String(v).length * (cr ? 5.6 : 4.2) + 2, N = this.nums, x0 = e.x + this.rng.r(-3, 3), y0 = e.y - e.r - 8; let x = x0, y = y0, ok = 0;
+    // 畫面上的數字多起來以後，同一隻連續受到的傷害加成一個
+    if (!tick && !po && l && !l.po && this.nums.length > 14 && l.t < .34 && this.nums.includes(l)) { l.v = l.v * (l.c || 1) + v; l.c = 0; l.cr ||= cr; l.w = String(l.v).length * (l.cr ? 5.6 : 4.2) + 2; l.t = Math.min(l.t, .08); l.pop = .1; return; }
+    // 再多的話，只留爆擊和比較大的
+    this.navg = (this.navg || v) * .94 + v * .06; if (this.nums.length > 34 && !cr && v < this.navg * 1.1) return; if (this.nums.length > 60) this.nums.shift(); const w = String(v).length * (cr ? 5.6 : 4.2) + 2, N = this.nums, x0 = e.x + this.rng.r(-3, 3), y0 = e.y - e.r - 8; let x = x0, y = y0, ok = 0;
     // 跟還沒飄走的數字錯開：先往上，再往兩旁找空位。周圍真的滿了，爆擊可以頂掉比較小或比較舊的數字，其他的就不寫
     for (const [cx, cy] of SLOTXY) { x = x0 + cx * (w * 2 + 1); y = y0 + cy * 12.5; ok = 1; for (let i = N.length - 1, c = 0; i >= 0 && c < 44; i--, c++) { const q = N[i]; if (q.s || q.t > .5) continue; const u = 1 - q.t / q.T; if (Math.abs(q.x - x) < w + q.w && Math.abs(q.y - 24 * (1 - u * u * u) - y) < (cr || q.cr ? 14 : 11.5)) { ok = 0; break; } } if (ok) break; } if (!ok) { if (!cr) return; const B = []; for (const q of N) { if (q.s || q.t > .6) continue; const u = 1 - q.t / q.T; if (Math.abs(q.x - x0) < w + q.w && Math.abs(q.y - 24 * (1 - u * u * u) - y0) < 14) { if (q.cr && q.v >= v && q.t < .3) return; B.push(q); } } for (const q of B) N.splice(N.indexOf(q), 1); x = x0; y = y0; }
     const n = { x, y, w, v, at: this.t, t: 0, T: cr ? .95 : .74, cr, el: el ?? -1, src: tick, bl, po, vx: 0, pop: .12 }; this.nums.push(n); if (tick) e.nq = n; else e.nl = n;
   }
+  // 首領：把這半秒受到的傷害加起來，左右輪流寫在身體旁邊
+  bossNum() { const b = this.boss, q = b?.na; if (!q || !q.n || this.t - q.t < .42) return; q.s = -(q.s || -1); const cr = q.c > q.v * .5, w = String(q.v).length * 6.4 + 2; this.nums.push({ x: b.x + q.s * (b.r * .9 + w + 6), y: b.y - 30 - (b.z || 0) * .6, w, v: q.v, sum: 1, at: this.t, t: 0, T: 1.05, cr, el: -1, vx: q.s * 10, pop: .14 }); q.v = q.c = q.n = 0; q.t = this.t; }
   say(x, y, s, c, big) { this.nums.push({ x, y, s, t: 0, T: 1.1, c, cr: big, vx: 0, pop: .12, el: -1 }); }
   boom(x, y, r, el, q = 1) { this.fx.push({ k: 'boom', x, y, r, t: 0, T: .42, el, sd: this.rng.f(), rot: this.rng.r(0, TAU) }); this.R.ink(x, y, r * .8, .55 * q, EL[el].c); this.R.push(x, y, r * 1.3, 0, 0, 260 * q, 40); this.R.stamp(R => R.blot(x, y, r * .72, [.12, .1, .1], .13 * q, { seed: x * .013 % 1, wash: .7, rough: .5 })); this.A.boom(r); }
   zone(z) { this.zones.push({ t: 0, acc: z.tick, sd: this.rng.f(), ...z }); }
@@ -207,10 +212,10 @@ export class Game {
     if (this.phan > 0) this.phan -= dt; setStep(this, dt); shotStep(this, dt); this.zoneStep(dt); this.teleStep(dt); waves(this, dt);
     // 敵人
     for (const e of this.foes) if (!e.dead) { this.status(e, dt); if (e.dead) continue; const lag = this.bf.seal > 0 ? .5 : 1; if (e.part) e.step?.(this, e, dt * lag); else if (e.boss) BOSS[e.k].step(this, e, dt * lag); else foeStep(this, e, dt); }
-    this.foes = this.foes.filter(e => !e.dead); this.ballStep(dt); this.gemStep(dt); this.itemStep(dt); for (const a of [this.fx, this.nums]) for (let i = a.length - 1; i >= 0; i--) if ((a[i].t += dt) >= a[i].T) a.splice(i, 1); for (const n of this.nums) { if (n.pop > 0) n.pop -= dt; }
+    this.foes = this.foes.filter(e => !e.dead); this.ballStep(dt); this.gemStep(dt); this.itemStep(dt); for (const a of [this.fx, this.nums]) for (let i = a.length - 1; i >= 0; i--) if ((a[i].t += dt) >= a[i].T) a.splice(i, 1); for (const n of this.nums) { if (n.pop > 0) n.pop -= dt; } this.bossNum();
     if (this.run.picks > 0 && (this.mode === 'wave' || this.mode === 'boss') && !this.train) this.on.level?.();
     // 鏡頭
-    const S = this.S, mg = 46, L = 20, tx = p.x + Math.cos(p.aim) * L, ty = p.y + Math.sin(p.aim) * L; this.cam.x = damp(this.cam.x, S.w + mg * 2 < this.vw ? S.w / 2 : clamp(tx, this.vw / 2 - mg, S.w - this.vw / 2 + mg), 5, dt); this.cam.y = damp(this.cam.y, S.h + mg * 2 < this.vh ? S.h / 2 : clamp(ty, this.vh / 2 - mg - 30, S.h - this.vh / 2 + mg), 5, dt);
+    const S = this.S, mg = 46, L = 20, B = this.boss, on = this.mode === 'boss' && B && !B.dead, lx = on ? clamp((B.x - p.x) * .34, -this.vw * .2, this.vw * .2) : 0, ly = on ? clamp((B.y - p.y) * .34, -this.vh * .17, this.vh * .15) : 0; this.lx = damp(this.lx || 0, lx, 2.4, dt); this.ly = damp(this.ly || 0, ly, 2.4, dt); const tx = p.x + Math.cos(p.aim) * L + this.lx, ty = p.y + Math.sin(p.aim) * L + this.ly; this.cam.x = damp(this.cam.x, S.w + mg * 2 < this.vw ? S.w / 2 : clamp(tx, this.vw / 2 - mg, S.w - this.vw / 2 + mg), 5, dt); this.cam.y = damp(this.cam.y, S.h + mg * 2 < this.vh ? S.h / 2 : clamp(ty, this.vh / 2 - mg - 30, S.h - this.vh / 2 + mg), 5, dt);
   }
   hurry(id) { const k = SETOF[id]; return (k === 'santai' && this.phan > 0 ? 3 : 1) * (this.haste[k] > this.t ? 1.6 : 1); }
   dusk(on) { this.night = on ? 1 : 0; this.nightT = this.S.cycle || 20; const b = this.boss || this.p; this.R.night(on, b.x, b.y); this.A.dusk(on); this.on.dusk?.(on); }
