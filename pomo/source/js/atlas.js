@@ -1,4 +1,4 @@
-// 把毛筆畫的圖收進貼圖：一張放每一卷都用得到的（主角、兵器、道具、字），另一張只放這一卷的妖獸與景物
+// 把毛筆畫的圖收進貼圖：一張放哪裡都用得到的（主角、兵器、道具、字），一張放這張地圖的景物與妖獸，一張放這張地圖的五隻首領
 import { Ink, C, mk } from './brush.js';
 import { ART } from './art.js';
 import './art-hero.js';
@@ -6,24 +6,31 @@ import './art-arms.js';
 import './art-items.js';
 import './art-foes.js';
 import './art-gods.js';
+import './art-gods2.js';
+import './art-foes2.js';
 import './art-weapons.js';
 import './art-arms2.js';
-import './art-props.js';
+import './art-land.js';
+import './art-fx.js';
 import './art-polish.js';
 import './art-face.js';
 import './art-fit.js';
-import { FOES, SETS, REACT, STAGES } from './data.js';
-import { PROPS } from './world.js';
+import { FOES, SETS, REACT, MAPS, MBY } from './data.js';
+import { PROPS } from './maps.js';
 
 const uniq = s => [...new Set(s)].join('');
-export const GLYPHS = uniq('0123456789%+−×,.閃盾斬彈護身符破幻吞吐九琴棋書畫' + Object.keys(REACT).join('') + Object.values(SETS).map(s => s.t3[0]).join(''));
+export const GLYPHS = uniq('0123456789%+−×,.閃盾斬彈護身符破幻吞吐九琴棋書畫蠢笨醜呆' + Object.keys(REACT).join('') + Object.values(SETS).map(s => s.t3[0]).join(''));
 const GP = 64, PAD = 10, SLOT = 224, NS = 8;
-// 每個首領用到的圖，以及打的時候會叫來的小怪
-const BOSSART = { fox: ['fox', 'foxtail'], dijiang: ['dijiang', 'djwing'], bifang: ['bifang', 'bfwing'], qiongqi: ['qiongqi', 'qqwing'], kui: ['kui', 'kuileg'], fei: ['fei'], xt: ['xt', 'xtaxe', 'xtshield'], taotie: ['taotie', 'tthand'], xl: ['xlhead', 'xlseg', 'xlbody'], luwu: ['luwu', 'luwutail'], yinglong: ['ylhead', 'ylseg', 'ylleg', 'yltail', 'ylwing'], zy: ['zyhead', 'zyseg', 'zytail'] }, CALLS = { xt: 'soldier', zy: 'shade', fei: 'xiegou', taotie: 'flesh' };
-const PAGED = new Set([...Object.keys(FOES).filter(k => k !== 'dummy'), 'jiaoseg', ...Object.values(BOSSART).flat(), 'portrait', ...Object.values(PROPS).flatMap(L => L.map(q => q[0]))]);
-// 這一頁要放哪些圖：title 是標題與結局
+// 每個首領用到的圖
+const BOSSART = {
+  fox: ['fox', 'foxtail'], dijiang: ['dijiang', 'djwing'], bifang: ['bifang', 'bfwing'], qiongqi: ['qiongqi', 'qqwing'], kui: ['kui', 'kuileg'], fei: ['fei'], xt: ['xt', 'xtaxe', 'xtshield'], taotie: ['taotie', 'tthand'], xl: ['xlhead', 'xlseg', 'xlbody'], luwu: ['luwu', 'luwutail'], yinglong: ['ylhead', 'ylseg', 'ylleg', 'yltail', 'ylwing'], zy: ['zyhead', 'zyseg', 'zytail'],
+  lili: ['lili'], lushu: ['lushu'], changyou: ['changyou'], fenghuang: ['fenghuang', 'fhwing', 'fhtail', 'plumeb'], zhuyan: ['zhuyan', 'zhyarm'], zhuhuai: ['zhuhuai'], feiyi: ['fyhead', 'fyseg', 'fytail'], heluo: ['heluo', 'hlbody', 'hefish'], yuqiang: ['yuqiang', 'yqwing', 'yqsnake', 'kun'], qique: ['qique', 'qjwing', 'plumeb'], tianwu: ['tianwu', 'twhead', 'twtail'], jiaochong: ['jiaochong', 'hive', 'bee'], fuzhu: ['fuzhu'], mafu: ['mafu'], jimeng: ['jimeng'], wuluo: ['wuluo', 'jadering', 'panther'], kuafu: ['kuafu', 'kfstaff'], chiyou: ['chiyou', 'cyarm'],
+}, CALLS = { zy: ['shade'], fei: ['xiegou'], taotie: ['flesh'], xt: ['soldier'], jiaochong: ['hive', 'bee'] };
+const PAGED = new Set([...Object.keys(FOES).filter(k => k !== 'dummy'), 'jiaoseg', 'mingseg', ...Object.values(BOSSART).flat(), 'portrait', ...Object.values(PROPS).flatMap(L => L.map(q => q[0]))]);
+// 這一頁要放哪些圖：title 是標題與結局；地圖名字是景物加妖獸；地圖名字後面加 + 是那裡的五隻首領
 export function pageOf(id) {
-  if (id === 'title') return ['portrait', 'zyhead', 'zyseg']; const S = STAGES.find(s => s.id === id), L = new Set(PROPS[id].map(q => q[0])); for (const [, m] of S.mix) for (const k in m) L.add(k); for (const e of S.ev) L.add(e[2]); if (CALLS[S.boss]) L.add(CALLS[S.boss]); if (L.has('jar')) L.add('bug'); if (L.has('jiao')) L.add('jiaoseg'); for (const k of BOSSART[S.boss]) L.add(k); return [...L];
+  if (id === 'title') return ['portrait', 'zyhead', 'zyseg', 'pine', 'taohua', 'maple']; const L = new Set(); if (id.endsWith('+')) { for (const G of MBY[id.slice(0, -1)].seg) for (const k of [...BOSSART[G.boss], ...(CALLS[G.boss] || [])]) L.add(k); return [...L].filter(k => ART[k]); }
+  for (const q of PROPS[id]) L.add(q[0]); for (const G of MBY[id].seg) { for (const [, m] of G.mix) for (const k in m) L.add(k); for (const e of G.ev) L.add(e[2]); } if (L.has('jiao')) L.add('jiaoseg'); if (L.has('mingshe')) L.add('mingseg'); return [...L].filter(k => ART[k]);
 }
 function paint(g, name, f, K) { const a = ART[name]; g.save(); g.scale(K, K); g.translate(a.ax, a.ay); const k = new Ink(g, 11 + name.length * 7); k.k = K; a.d(k, f); g.restore(); return k; }
 
@@ -41,7 +48,7 @@ async function pack(names, onP, maxH, Q, extra = []) {
   }
   tmp.width = tmp.height = 1; return { canvas: big, rects, W, H };
 }
-// 每一卷都要用的那一張。slot 是空位：這一局帶著哪幾件兵器，就把握在手上的樣子畫進去
+// 哪裡都要用的那一張。slot 是空位：這一局帶著哪幾件兵器，就把握在手上的樣子畫進去
 export const buildAtlas = (onP, maxH = 4096, Q = 1) => pack(Object.keys(ART).filter(n => !ART[n].ui && !ART[n].face && !PAGED.has(n)), onP, maxH, Q, [...[...GLYPHS].map(ch => { const gp = '琴棋書畫'.includes(ch) ? 190 : GP; return { ch, gp, w: gp * (/[0-9%+−×,.]/.test(ch) ? .74 : 1.16) | 0, h: gp * 1.2 | 0 }; }), ...Array.from({ length: NS }, (_, slot) => ({ slot, w: SLOT, h: SLOT }))]);
 export const buildPage = (id, onP, maxH = 4096, Q = 1) => pack(pageOf(id), onP, maxH, Q).then(p => ({ ...p, id }));
 export function paintSlot(name) { const a = ART[name], c = mk(SLOT, SLOT), g = c.getContext('2d'); g.lineCap = g.lineJoin = 'round'; const k = paint(g, name, 0, SLOT / a.w); k.grain(SLOT, SLOT, .1); return { c, w: a.w, h: a.h, ax: a.ax, ay: a.ay }; }

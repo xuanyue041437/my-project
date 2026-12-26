@@ -40,7 +40,7 @@ export function settings(C, tab = null) {
       <div class="sec" style="margin-top:14px"><h4>怎麼把敵彈消掉</h4><p>按輕功穿過去，碰到的敵彈會被打散。打倒射手，牠射出來的也會跟著熄滅。油紙傘沒有上限，首領帶刺圈的重彈也擋得住。其他幾件每一招能斬落的枚數有限，也斬不掉重彈。每斬落三枚，會化成一滴墨飛回你身上。</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(82px,1fr))">${ARM_IDS.filter(k => ARMS[k].cut).map(k => `<span class="it">${pic(k)}<small>${ARMS[k].n}</small></span>`).join('')}</div></div>${back}`,
     snd: () => `${rng('m', '音樂', 0, 1, .05)}${rng('s', '音效', 0, 1, .05)}<p class="note" style="margin-top:12px">沒有聲音的時候，先檢查手機側邊的靜音鍵和音量。</p>${back}`,
     etc: () => `<div class="sec" style="border:0"><h4>操作</h4><p>${touch ? '推搖桿移動，兵器會自己出招。按「輕功」會往正在走的方向閃開，過程中不會受傷。推搖桿的同時，用另一根手指拖曳，可以自己決定出招方向。' : 'WASD 或方向鍵移動，空白鍵是輕功，按住滑鼠左鍵可以自己瞄準，B 開兵器譜，P 暫停。三選一可以按 1、2、3，重抽按 R。也支援手把。'}</p></div><div class="sec" style="margin-top:12px"><h4>存檔</h4><p>${C.store.ref ? '進度會同步到你的 Claude 帳號，換手機或電腦都能接著玩。畫卷的圖只留在這台裝置。' : '進度存在這台裝置的瀏覽器裡。'}</p></div>
-      <div class="opt" style="margin-top:12px"><span>清除所有紀錄<small>包含文房、畫卷與進行中的一局。</small></span><button class="btn" data-w>清除</button></div>`,
+      <div class="opt" style="margin-top:12px"><span>清除所有紀錄<small>包含書房、畫卷與進行中的一局。</small></span><button class="btn" data-w>清除</button></div>`,
   };
   const e = C.open(`<div class="pan">${C.head('設定')}<nav class="tabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-tab="${k}">${n}</button>`).join('')}</nav><div class="bd"></div></div>`, {
     id: 'set', cls: 'solid', onKey: k => { if (k === 'Escape') { e.close(); return true; } }, onClose: () => stop?.(), on: b => {

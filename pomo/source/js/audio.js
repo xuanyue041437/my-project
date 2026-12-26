@@ -50,8 +50,15 @@ const SONGS = [
   { bpm: 128, sc: MO.jue, root: 47, bass: [0, 0, _, 0, 2, _, 3, _], arp: [0, 5, 3, 5, 0, 5, 3, 7], dr: 'xx.x..x.xx.x.xx.', tp: 'x.x.xxx.x.x.xxxx', wd: '...x...x...x..x.', lead: 'str', a: [5, _, 6, _, 8, _, _, 7, 6, _, 5, _, 3, _, _, _, 5, _, 6, 8, 10, _, 8, _, 6, _, 8, _, 5, _, _, _], b: [10, _, _, 11, 10, _, 8, _, 10, _, 8, 6, 5, _, _, _, 3, _, 5, _, 6, _, 8, _, 6, 5, 3, _, 5, _, _, _] },
   { bpm: 108, sc: MO.jue, root: 45, bass: [0, _, _, 0, _, 0, 2, _], arp: [0, 3, 2, 3, 0, 3, 5, 3], dr: 'x..x...xx..x..x.', tp: '.x..x.x..x..x.xx', wd: '....x..x....x...', lead: 'xiao', a: [5, _, _, 3, 5, _, 6, _, 5, _, 3, _, 2, _, _, _, 3, _, _, 5, 6, _, 8, _, 6, _, 5, _, 3, _, _, _], b: [8, _, _, 6, 8, _, 10, _, 8, _, 6, _, 5, _, _, _, 6, _, 5, _, 3, _, 2, _, 0, _, _, _, _, _, _, _] },
 ];
-// 哪一幅畫用哪一首：[曲子, 移調, 快慢]
-const TUNE = { qingqiu: [0, 0, 1], tianshan: [6, 0, 1], zhange: [1, 0, 1], guishan: [10, 0, 1], liubo: [2, 0, 1], taishan: [4, 3, 1.1], changyang: [3, 0, 1], gouwu: [7, 0, 1], gonggong: [4, 0, 1], kunlun: [8, 0, 1], xiongli: [9, 0, 1], zhongshan: [5, 0, 1] };
+// 每張地圖五波各用一首：[曲子, 移調, 快慢]。首領一上場，同一首會變快，樂器全部進來
+const TUNE = {
+  qingqiu: [[0, 0, 1], [6, -3, 1], [1, 0, 1], [10, 2, 1.04], [3, 0, 1]],
+  tianshan: [[8, 0, 1], [6, 0, 1], [1, 3, 1.02], [9, -2, 1], [5, 2, 1]],
+  beihai: [[2, 0, 1], [10, 0, 1], [4, 2, 1.08], [7, 2, 1.08], [5, 0, 1]],
+  donghai: [[2, 3, 1.08], [0, 3, 1.05], [6, 2, 1.02], [1, -2, 1.04], [9, 0, 1]],
+  zhongshan: [[10, -2, 1], [8, -3, 1.08], [4, 0, 1.06], [3, -2, 1], [9, 2, 1]],
+  dahuang: [[7, 0, 1], [4, 3, 1.12], [1, -4, 1.05], [3, 2, 1.02], [5, -2, 1.03]],
+};
 const TITLE = [0, _, _, _, 3, _, 5, _, 4, _, _, _, 3, _, 2, _, 0, _, _, _, 2, _, 3, _, _, _, _, _, _, _, _, _, 5, _, _, _, 7, _, 8, _, 7, _, _, _, 5, _, 3, _, 4, _, 3, _, 2, _, _, _, 0, _, _, _, _, _, _, _];
 
 export class Sound {
@@ -83,9 +90,9 @@ export class Sound {
   whoosh(f0, f1, dur, g, q = .9, at = 0) { const c = this.ctx; if (!c) return; const t = c.currentTime + at, n = c.createBufferSource(), f = c.createBiquadFilter(), G = c.createGain(); g *= 3.4; n.buffer = this.b.hiss; n.loop = true; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur); G.gain.setValueAtTime(0, t); G.gain.linearRampToValueAtTime(g, t + dur * .12); G.gain.exponentialRampToValueAtTime(.0008, t + dur); n.connect(f).connect(G).connect(this.sG); const r = c.createGain(); r.gain.value = .25; G.connect(r).connect(this.rev); n.start(t, Math.random() * 2); n.stop(t + dur + .03); }
 
   /* ---------- 配樂：波次越後面，樂器越多 ---------- */
-  key(id) { const [i, up, k] = TUNE[id] || TUNE.qingqiu, S = SONGS[i]; this.st = i; this.tk = k; this.sc = S.sc; this.root = S.root + up; }
-  stage(i) { this.key(i); this.mode = 'stage'; this.step = 0; this.inten = 0; if (this.ctx) { this.next = this.now + .6; this.mLP.frequency.setTargetAtTime(9000, this.now, .3); this.zhong(this.root, .34); this.play(this.b.big, { g: .42, rev: .5 }); } }
-  boss(i) { this.key(i); this.mode = 'boss'; this.step = 0; if (this.ctx) { this.next = this.now + .9; this.play(this.b.big, { g: .8, rev: .7 }); this.play(this.b.big, { g: .6, rev: .6, at: this.now + .3 }); this.zhong(this.root - 12, .5, { at: this.now + .1 }); } }
+  key(id, n = 0) { const [i, up, k] = (TUNE[id] || TUNE.qingqiu)[n % 5], S = SONGS[i]; this.st = i; this.tk = k; this.sc = S.sc; this.root = S.root + up; }
+  stage(id, n) { this.key(id, n); this.mode = 'stage'; this.step = 0; this.inten = 0; if (this.ctx) { this.next = this.now + .6; this.mLP.frequency.setTargetAtTime(9000, this.now, .3); this.zhong(this.root, .34); this.play(this.b.big, { g: .42, rev: .5 }); } }
+  boss(id, n) { this.key(id, n); this.mode = 'boss'; this.step = 0; if (this.ctx) { this.next = this.now + .9; this.play(this.b.big, { g: .8, rev: .7 }); this.play(this.b.big, { g: .6, rev: .6, at: this.now + .3 }); this.zhong(this.root - 12, .5, { at: this.now + .1 }); } }
   title() { this.sc = MO.yu; this.root = 50; this.mode = 'title'; this.step = 0; if (this.ctx) { this.next = this.now + .8; this.mLP.frequency.setTargetAtTime(9000, this.now, .3); } }
   rest() { this.sc = MO.gong; this.root = 50; this.mode = 'rest'; this.step = 0; if (this.ctx) this.next = this.now + 1; }
   hush() { this.mode = 'hush'; }
@@ -121,7 +128,6 @@ export class Sound {
   dusk(on) { this.zhong(this.root - 12 + (on ? 0 : 7), .34); this.whoosh(on ? 1600 : 200, on ? 120 : 1700, 1.1, .22, .7); }
   pick() { if (!this.gate('pick', 42)) return; this.pk = performance.now() - (this.pt || 0) < 420 ? (this.pk + 1) % 10 : 0; this.pt = performance.now(); this.qing(this.deg(10 + this.pk), .045); }
   coin() { if (this.gate('coin', 50)) this.qing(this.deg(14), .028, { rate: 2.2 }); }
-  heal() { this.qing(this.deg(10), .07); this.qing(this.deg(13), .06, { at: this.now + .1 }); }
   chest() { [5, 7, 8, 10, 12].forEach((d, i) => this.str(this.deg(d), .2, { at: this.now + i * .06 })); this.zhong(this.deg(5), .16); }
   // 兵器
   sword(th) { if (!this.gate('sw', 50)) return; this.whoosh(th ? 1500 : 2300, th ? 420 : 800, th ? .26 : .17, th ? .30 : .25, 1.3); this.play(this.b.tick, { g: .05, rate: 1.6 }); if (th) this.qing(this.root + 36, .03); }
@@ -176,6 +182,7 @@ export class Sound {
   poke() { if (this.gate('pk', 70)) this.play(this.b.tap, { g: .12, rate: 1 }); }
   drumf(k = 1) { if (this.gate('df', 60)) this.play(this.b.drum, { g: .3, rate: .95 * k, rev: .3 }); }
   hop() { if (this.gate('hp', 130)) this.play(this.b.tap, { g: .08, rate: .7 }); }
+  stab() { if (this.gate('stb', 70)) { this.whoosh(2600, 700, .12, .26, 1.8); this.play(this.b.drum, { g: .3, rate: 1.3, at: this.now + .05 }); this.play(this.b.tick, { g: .26, rate: 1.1, at: this.now + .05 }); } }
   smash(v = 1) { if (!this.gate('sm', 40)) return; this.play(this.b.wood, { g: .3 * v, rate: .6 }); this.play(this.b.tick, { g: .3 * v, rate: .5 }); this.whoosh(2600, 500, .25, .2 * v, .6); }
   kui() { this.play(this.b.big, { g: .9, rate: .72, rev: .8 }); this.whoosh(300, 60, .9, .26, .5); }
   roar() { this.str(this.root - 17, .5, { lp: 700, bend: 1.4, bt: .7 }); this.str(this.root - 18, .4, { lp: 600, bend: 1.4, bt: .7 }); this.whoosh(180, 420, 1.1, .4, .9); }
@@ -185,8 +192,6 @@ export class Sound {
   // 新兵器
   whip(v = 1) { if (this.gate('wp', 55)) { this.whoosh(500, 3600, .15, .24 * v, 1.7); this.play(this.b.tick, { g: .34 * v, rate: 1.7, at: this.now + .08 }); this.play(this.b.tap, { g: .16 * v, rate: 1.7, at: this.now + .08 }); } }
   flute(i) { if (this.gate('ft', 40)) this.xiao(this.deg([10, 12, 13, 12, 15, 13, 17, 15][i % 8]), this.now, .32, .13); }
-  chain() { if (this.gate('cn', 90)) { for (let i = 0; i < 7; i++) this.play(this.b.tick, { g: .13, rate: 1.1 + (i % 3) * .3, at: this.now + i * .032 }); this.whoosh(500, 1900, .22, .2, 1.2); } }
-  chainhit() { if (this.gate('ch2', 70)) { this.play(this.b.wood, { g: .3, rate: .7 }); this.qing(this.root + 24, .09, { rate: .8 }); } }
   moon() { if (this.gate('mn', 90)) { this.qing(this.deg(15), .08); this.qing(this.deg(17), .05, { at: this.now + .06 }); this.whoosh(1700, 420, .5, .2, 1.6); } }
   ghost(v = 1) { if (this.gate('gh', 160)) { this.whoosh(900, 240, .55, .2 * v, 4); this.whoosh(1300, 420, .4, .12 * v, 5, .08); this.str(this.deg(-3), .12 * v, { lp: 900, bend: 1.2, bt: .3 }); } }
   bird() { if (this.gate('bd', 120)) for (let i = 0; i < 3; i++) this.whoosh(1900 + i * 300, 3900, .09, .18, 6, i * .1); }

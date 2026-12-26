@@ -2,7 +2,6 @@
 import { TAU, clamp, lerp, smooth, easeIO, hyp, damp } from './util.js';
 import { paintTitle, setPine } from './world.js';
 import { ART } from './art.js';
-import { STAGES } from './data.js';
 const INK = [.09, .085, .1], RED = [.78, .13, .10], cos = Math.cos, sin = Math.sin;
 
 // 圍巾：一串被風吹的點
@@ -13,7 +12,7 @@ export class Scarf {
 export const eyeSpots = (R, eyes, x, y, s) => { if (eyes) for (const e of eyes) { R.blot(x + (4 + e[0] * 27) * s, y + (-190 + e[1] * 18) * s, 4.4 * s, INK, 1, { rough: .18, seed: .2 + e[0] * .1 }); R.blot(x + (4 + e[0] * 27 - 1.3) * s, y + (-190 + e[1] * 18 - 1.5) * s, 1.1 * s, [1, 1, 1], .95, { rough: .05 }); } };
 
 export class Title {
-  constructor(R, eyes) { this.R = R; this.eyes = eyes; this.t = 0; this.sc = new Scarf(); setPine(k => ART.pine.d(k)); Title.base ||= paintTitle(); const S = STAGES[0]; R.setStage({ w: 1700, h: 1200, round: 0, p0: [.955, .925, .85], p1: [.87, .82, .70], m0: S.m0, m1: S.m1, fleck: 0, weave: 0 }, Title.base); R.spot[3] = 0; this.P = this.path(); }
+  constructor(R, eyes) { this.R = R; this.eyes = eyes; this.t = 0; this.sc = new Scarf(); setPine(k => ART.pine.d(k)); Title.base ||= paintTitle(); R.setStage({ w: 1700, h: 1200, round: 0, p0: [.955, .925, .85], p1: [.87, .82, .70], m0: [.36, .40, .38], m1: [.52, .52, .43], fleck: 0, weave: 0 }, Title.base); R.setSky(null, 0); R.spot[3] = 0; this.P = this.path(); }
   path() { const c = 850, K = [[c + 78, 470], [c + 176, 520], [c + 200, 610], [c + 96, 668], [c - 60, 650], [c - 176, 690], [c - 196, 786], [c - 70, 842], [c + 110, 822], [c + 236, 862], [c + 250, 960]], out = []; for (let i = 0; i < K.length - 1; i++) { const a = K[Math.max(0, i - 1)], b = K[i], d = K[i + 1], e = K[Math.min(K.length - 1, i + 2)]; for (let j = 0; j < 12; j++) { const t = j / 12, t2 = t * t, t3 = t2 * t; out.push([.5 * (2 * b[0] + (d[0] - a[0]) * t + (2 * a[0] - 5 * b[0] + 4 * d[0] - e[0]) * t2 + (3 * b[0] - a[0] - 3 * d[0] + e[0]) * t3), .5 * (2 * b[1] + (d[1] - a[1]) * t + (2 * a[1] - 5 * b[1] + 4 * d[1] - e[1]) * t2 + (3 * b[1] - a[1] - 3 * d[1] + e[1]) * t3)]); } } return out; }
   frame(dt) {
     const R = this.R, c = 850; this.t += dt; const t = this.t, wide = R.VW > R.VH, z = wide ? Math.min(1, R.VH / 712) : 1; R.look(c, wide ? 688 : 640, z);
@@ -30,7 +29,7 @@ export class Title {
 
 // 結局：替他點上眼睛
 export class Finale {
-  constructor(R) { this.R = R; this.t = 0; this.eyes = []; this.z = 2.5; this.tz = 2.5; this.sc = new Scarf(13, 12); this.y = 0; R.setStage({ w: 760, h: 1100, round: 0, p0: [.955, .93, .87], p1: [.88, .84, .74], m0: [.23, .05, .06], m1: [.42, .13, .10], fleck: .4, weave: 0 }, null); R.spot[3] = 0; }
+  constructor(R) { this.R = R; this.t = 0; this.eyes = []; this.z = 2.5; this.tz = 2.5; this.sc = new Scarf(13, 12); this.y = 0; R.setStage({ w: 760, h: 1100, round: 0, p0: [.955, .93, .87], p1: [.88, .84, .74], m0: [.23, .05, .06], m1: [.42, .13, .10], fleck: .4, weave: 0 }, null); R.setSky(null, 0); R.spot[3] = 0; }
   get at() { return { x: 380, y: 780, s: 1 }; }
   frame(dt) { const R = this.R, q = this.at; this.t += dt; this.z = damp(this.z, this.tz, .9, dt); const k = clamp((this.z - 1) / 1.5, 0, 1); R.look(380, lerp(620, q.y - 190, k), this.z); R.glow(q.x, q.y + 6, 110, INK, .4, 0, 20); this.sc.draw(R, q.x - 22, q.y - 166, dt, -1, 20); R.spr('portrait', 0, q.x, q.y + sin(this.t * 1.5) * .8, { s: q.s, warp: 1.6, rot: 0 }); eyeSpots(R, this.eyes, q.x, q.y, q.s); if (this.eyes.length < 2) { const a = .3 + .2 * sin(this.t * 3); R.ring(q.x + 4, q.y - 189, 30, 1.2, RED, a, { dry: .5 }); } for (let i = 0; i < 10; i++) { const u = (this.t * .07 + i * .1) % 1; R.spr('petal', 0, 640 - u * 540, 200 + (i * 83) % 560 + u * 120, { rot: this.t + i, a: .8 * sin(u * Math.PI) * (1 - k), halo: 0, warp: 0 }); } R.frame(dt); }
   // 回傳是否點在臉上
