@@ -56,11 +56,11 @@ const QV = `#version 300 es
 layout(location=0) in vec2 aP;layout(location=1) in vec2 aT;layout(location=2) in vec4 aC;layout(location=3) in vec4 aA;layout(location=4) in vec4 aB;uniform vec4 uView;out vec2 uv,wp;out vec4 col;flat out vec4 A,B;
 void main(){uv=aT;wp=aP;col=aC;A=aA;B=aB;gl_Position=vec4((aP-uView.xy)/uView.zw*2.-1.,0.,1.);}`;
 // 種類：0 圖 1 弧筆 2 直筆 3 暈 4 墨漬 5 敵彈 6 扇形預警 7 長條預警 8 數字 9 煙火 10 月牙劍光 11 長鋒 12 墨爆 13 漩渦 14 圍地
-const QF = `in vec2 uv,wp;in vec4 col;flat in vec4 A,B;out vec4 o;uniform sampler2D uAtl,uPap;uniform float uBoil,uTime,uAbs;uniform vec3 uPc;uniform vec2 uAs;
-vec3 PA(float i){return i<.5?vec3(.97,.95,.90):i<1.5?vec3(.99,.78,.30):i<2.5?vec3(.58,.82,.96):i<3.5?vec3(1.,.64,.18):i<4.5?vec3(.47,.88,.62):i<5.5?vec3(.92,.20,.12):i<6.5?vec3(.93,.67,.36):vec3(.82,.95,1.);}
+const QF = `in vec2 uv,wp;in vec4 col;flat in vec4 A,B;out vec4 o;uniform sampler2D uAtl,uAt2,uPap;uniform float uBoil,uTime,uAbs;uniform vec3 uPc;uniform vec2 uAs,uAs2;
+vec3 PA(float i){return i<.5?vec3(.97,.95,.90):i<1.5?vec3(.99,.78,.30):i<2.5?vec3(.58,.82,.96):i<3.5?vec3(1.,.64,.18):i<4.5?vec3(.47,.88,.62):i<5.5?vec3(.92,.20,.12):i<6.5?vec3(.93,.67,.36):i<7.5?vec3(.82,.95,1.):i<8.5?vec3(.74,.58,1.):i<9.5?vec3(.66,.95,.92):i<10.5?vec3(.66,.60,.95):i<11.5?vec3(1.,.86,.36):vec3(.78,.95,.25);}
 float N(vec2 s){return texture(uPap,s).r;}float M(vec2 s){return texture(uPap,s).g;}float N0(vec2 s){return textureLod(uPap,s,0.).r;}
 void main(){float kd=B.x,sd=B.y,a=0.;vec3 c=col.rgb;
-if(kd<.5){vec2 q=textureLod(uPap,wp/38.+sd+uBoil,0.).rg-.5;vec4 t=texture(uAtl,uv+q*A.w/uAs);float h=textureLod(uAtl,uv+q*3.*A.w/uAs,3.4).a;
+if(kd<.5){vec2 q=textureLod(uPap,wp/38.+sd+uBoil,0.).rg-.5;vec2 gx=dFdx(uv),gy=dFdy(uv);vec4 t;float h;if(B.w<.5){t=textureGrad(uAtl,uv+q*A.w/uAs,gx,gy);h=textureLod(uAtl,uv+q*3.*A.w/uAs,3.4).a;}else{t=textureGrad(uAt2,uv+q*A.w/uAs2,gx,gy);h=textureLod(uAt2,uv+q*3.*A.w/uAs2,3.4).a;}
   vec3 r=t.rgb/max(t.a,.004);r=mix(r,c,A.z);r=mix(r,A.x>0.?vec3(1.,.985,.94):vec3(.82,.09,.08),min(abs(A.x),1.));r*=.93+.14*N(wp/58.);
   a=t.a;float hl=h*B.z*(1.-a)*(.7+.6*N(wp/30.));if(A.y>0.){float n=N(wp/110.+sd)*.7+M(wp/120.+sd)*.45,k=smoothstep(A.y-.1,A.y+.05,n);a*=k;hl*=k;}
   o=vec4(r*a+vec3(.1,.09,.1)*hl,a+hl)*col.a;if(uAbs>.5)o=vec4(-log(max(r,vec3(.04)))*.33*a*col.a,0.);return;}
@@ -106,7 +106,7 @@ export class Renderer {
     this.st = { w: 1000, h: 1000, round: 0, p0: [.945, .925, .87], p1: [.86, .83, .75], m0: [.36, .40, .38], m1: [.52, .52, .43], fleck: 0, weave: 0 };
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
     // 手機切到別的程式太久，顯示卡的資料可能會被收走：回來時全部重做一次
-    canvas.addEventListener('webglcontextrestored', async () => { this.scene = this.vel = this.stain = null; this.simKey = ''; const at = await this.rebuild?.(); this.setup(at); this.resize(this.cssW, this.cssH, this.dpr); this.setStage(this.st, this.baseCv); this.lost = false; });
+    canvas.addEventListener('webglcontextrestored', async () => { this.scene = this.vel = this.stain = this.tA2 = null; this.simKey = ''; const [at, pg] = await this.rebuild?.() || []; this.lost = false; this.own = {}; this.setup(at); this.setPage(pg); this.resize(this.cssW, this.cssH, this.dpr); this.setStage(this.st, this.baseCv); this.ready?.(); });
   }
   setup(atlas) {
     if (atlas) this.at = atlas; const gl = this.gl;
@@ -115,9 +115,14 @@ export class Renderer {
     this.vaoE = gl.createVertexArray(); this.gen = (this.gen || 0) + 1;
     const ix = new Uint16Array(MAXQ * 6); for (let i = 0; i < MAXQ; i++) ix.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3], i * 6); gl.bindVertexArray(null); this.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
     const pp = this.pp ||= buildPaper(); this.tPap = this.tex(pp.size, pp.size, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, pp.pixels, gl.REPEAT, true);
-    if (this.at) { this.tAt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tAt); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.at.canvas); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.generateMipmap(gl.TEXTURE_2D); this.rc = this.at.rects; this.at.canvas.width = this.at.canvas.height = 1; }
+    if (this.at) { this.tAt = this.sheet(this.at.canvas); this.at.canvas.width = this.at.canvas.height = 1; this.slots = []; } this.pg = null; this.tA2 = this.tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4), gl.CLAMP_TO_EDGE); this.rc = this.at?.rects || {};
     const w = new Uint8Array([255, 255, 255, 255]); this.tBase = this.tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, w, gl.CLAMP_TO_EDGE);
   }
+  sheet(cv) { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.generateMipmap(gl.TEXTURE_2D); return t; }
+  // 換上這一卷的妖獸與景物
+  setPage(p) { if (!p || this.lost) return; const gl = this.gl; if (this.tA2) gl.deleteTexture(this.tA2); this.tA2 = this.sheet(p.canvas); p.canvas.width = p.canvas.height = 1; for (const n in p.rects) for (const r of p.rects[n]) r.pg = 1; this.pg = { id: p.id, W: p.W, H: p.H }; const own = this.own || {}; this.rc = { ...this.at.rects, ...p.rects, ...own }; }
+  // 把一把兵器握在手上的樣子畫進空位：L 是 [[名字, 畫布資料], …]
+  setSlots(L) { if (this.lost || !this.at) return; const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.tAt); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); this.own ||= {}; for (const [i, name, d] of L) { const r = this.at.rects['slot' + i]; gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, gl.RGBA, gl.UNSIGNED_BYTE, d.c); if (this.slots[i]) { delete this.own[this.slots[i]]; delete this.rc[this.slots[i]]; } this.slots[i] = name; this.own[name] = this.rc[name] = [{ u0: r.u0, v0: r.v0, u1: r.u1, v1: r.v1, w: d.w, h: d.h, ax: d.ax, ay: d.ay }]; } gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); }
   // 每一批圖形輪流用三個緩衝區：手機的繪圖晶片還在畫上一幀時，不必停下來等
   bufs(b, quad) {
     const gl = this.gl; if (b.gen !== this.gen) { b.gen = this.gen; b.k = 0; b.vb = [0, 1, 2].map(() => {
@@ -165,7 +170,7 @@ export class Renderer {
   }
   spr(name, fr, x, y, o) {
     const r = this.rc[name]?.[fr]; if (!r) return; const sc = o?.s ?? 1, sx = (o?.sx ?? 1) * sc, sy = (o?.sy ?? 1) * sc, rot = o?.rot || 0, ln = o?.lean || 0, s = Math.sin(rot), c = Math.cos(rot), X0 = -r.ax * sx, X1 = (r.w - r.ax) * sx, Y0 = -r.ay * sy, Y1 = (r.h - r.ay) * sy, l0 = -ln * Y0, l1 = -ln * Y1;
-    const px = (a, b) => x + a * c - b * s, py = (a, b) => y + a * s + b * c; this.q(px(X0 + l0, Y0), py(X0 + l0, Y0), px(X1 + l0, Y0), py(X1 + l0, Y0), px(X0 + l1, Y1), py(X0 + l1, Y1), px(X1 + l1, Y1), py(X1 + l1, Y1), r.u0, r.v0, r.u1, r.v0, r.u0, r.v1, r.u1, r.v1, o?.tint || W1, o?.a ?? 1, o?.fl || 0, o?.dis || 0, o?.tm || 0, o?.warp ?? 2.2, 0, o?.seed || 0, o?.halo ?? .5, 0);
+    const px = (a, b) => x + a * c - b * s, py = (a, b) => y + a * s + b * c; this.q(px(X0 + l0, Y0), py(X0 + l0, Y0), px(X1 + l0, Y0), py(X1 + l0, Y0), px(X0 + l1, Y1), py(X0 + l1, Y1), px(X1 + l1, Y1), py(X1 + l1, Y1), r.u0, r.v0, r.u1, r.v0, r.u0, r.v1, r.u1, r.v1, o?.tint || W1, o?.a ?? 1, o?.fl || 0, o?.dis || 0, o?.tm || 0, o?.warp ?? 2.2, 0, o?.seed || 0, o?.halo ?? .5, r.pg || 0);
   }
   // 弧筆：以 rot 為中心張開 ±H 的一筆；sweep 是畫到哪裡，flip 反向揮
   arc(x, y, R, w, rot, H, c, a, o) {
@@ -187,7 +192,7 @@ export class Renderer {
   bullet(x, y, r, c, rim, a = 1) { this.box(x, y, r * 1.62, r * 1.62, 0, 1, 1, c, a, rim[0], rim[1], rim[2], 0, 5, 0, 0, 0); }
   cone(x, y, rot, H, r0, r1, c, a, prog) { this.box(x, y, r1 + 2, r1 + 2, rot, r1 + 2, r1 + 2, c, a, r0, r1, H, prog, 6, 0, 0, 0); }
   bar(x, y, rot, len, hw, c, a, prog) { this.box(x + Math.cos(rot) * len / 2, y + Math.sin(rot) * len / 2, len / 2, hw, rot, len / 2, hw, c, a, len / 2, hw, 0, prog, 7, 0, 0, 0); }
-  /* 兵器專用的大筆：acc 是點綴色（0 紙白 1 金 2 青 3 火 4 玉 5 朱 6 土 7 冰）；prog 0～1 是揮出，1～2 是消散 */
+  /* 兵器專用的大筆：acc 是點綴色（0 紙白 1 金 2 青 3 火 4 玉 5 朱 6 土 7 冰 8 紫 9 風 10 陰 11 日 12 毒）；prog 0～1 是揮出，1～2 是消散 */
   moon(x, y, R, T, rot, H, c, a, prog, acc = 0, flip = 0, seed = 0) { const e = R + 5, f = flip ? -1 : 1, s = Math.sin(rot), k = Math.cos(rot), lo = H < 1.5 ? (R - T) * Math.cos(H) - 6 : -e, ax = k, ay = s, bx = -s * f, by = k * f, px = (u, v) => x + ax * u + bx * v, py = (u, v) => y + ay * u + by * v, w = H < 1.5 ? Math.min(e, R * Math.sin(H) + 8) : e; this.q(px(lo, -w), py(lo, -w), px(e, -w), py(e, -w), px(lo, w), py(lo, w), px(e, w), py(e, w), lo, -w, e, -w, lo, w, e, w, c, a, R, T, H, prog, 10, seed, acc, 0); }
   // style：0 槍尖（前段最寬、頭很尖）1 彗尾（越前面越寬）2 兩頭收 3 梭形
   lance(x0, y0, x1, y1, hw, c, a, prog, acc = 0, style = 0, seed = 0, core = 1) { const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l * hw, ny = dx / l * hw; this.q(x0 - nx, y0 - ny, x1 - nx, y1 - ny, x0 + nx, y0 + ny, x1 + nx, y1 + ny, 0, -1, 1, -1, 0, 1, 1, 1, c, a, prog, l, acc, style, 11, seed, 0, core); }
@@ -217,7 +222,7 @@ export class Renderer {
   view() { return [this.vx, this.vy, this.VW / this.zoom, this.VH / this.zoom]; }
   splats(prog, s, target) { if (!s.n) return; const gl = this.gl; this.use(prog, target, { uView: this.view(), uPap: this.tPap }); this.bufs(s); gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.d.subarray(0, s.n * 8)); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, s.n); gl.disable(gl.BLEND); s.n = 0; }
   flush(b, target, view, stain) {
-    if (!b.n) return; const gl = this.gl; this.use('quad', target, { uView: view, uAtl: this.tAt, uPap: this.tPap, uBoil: stain ? 0 : this.boil, uTime: this.time, uAbs: stain ? 1 : 0, uPc: target ? [.965, .945, .895] : this.pc, uAs: [this.at.W, this.at.H] });
+    if (!b.n) return; const gl = this.gl; this.use('quad', target, { uView: view, uAtl: this.tAt, uAt2: this.tA2, uPap: this.tPap, uBoil: stain ? 0 : this.boil, uTime: this.time, uAbs: stain ? 1 : 0, uPc: target ? [.965, .945, .895] : this.pc, uAs: [this.at.W, this.at.H], uAs2: this.pg ? [this.pg.W, this.pg.H] : [1, 1] });
     this.bufs(b, 1); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.f.subarray(0, b.n * 4 * VS)); gl.enable(gl.BLEND); stain ? gl.blendFunc(gl.ONE_MINUS_DST_COLOR, gl.ONE) : gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawElements(gl.TRIANGLES, b.n * 6, gl.UNSIGNED_SHORT, 0); gl.disable(gl.BLEND); b.n = 0;
   }
   stepFluid(dt) {

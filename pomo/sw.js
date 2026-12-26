@@ -1,4 +1,4 @@
-const V='pomo-9bb412c114',FILES=["./","pomo.6d221f4db0.js","fonts/boku.woff2?v=7cc3f16070","fonts/kai.woff2?v=1949ae69a9","fonts/num.woff2?v=63a0907689","manifest.webmanifest","icons/icon-192.png"],HOME=new URL('./',self.registration.scope).href;
+const V='pomo-d33f20174a',FILES=["./","pomo.ae1c2f1cf8.js","fonts/boku.woff2?v=58ad8353ed","fonts/kai.woff2?v=4e7bb27052","fonts/num.woff2?v=88b417e7f7","manifest.webmanifest","icons/icon-192.png"],HOME=new URL('./',self.registration.scope).href;
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('pomo-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 const home=async r=>{const saved=()=>caches.match(HOME);try{const net=fetch(r.url,{cache:'no-cache'}).then(q=>{if(q.ok){const c=q.clone();caches.open(V).then(k=>k.put(HOME,c));}return q;});net.catch(()=>{});const slow=new Promise(z=>setTimeout(z,4000)).then(saved).then(q=>q||net);return await Promise.race([net,slow]);}catch{return await saved()||Response.error();}};

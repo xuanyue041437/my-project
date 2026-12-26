@@ -1,33 +1,35 @@
 // 戰鬥核心：主角、敵人、傷害、掉落、波次。這裡不碰畫面，所以可以在沒有螢幕的情況下模擬測試。
 import { clamp, lerp, damp, hyp, TAU, angDiff, Rng } from './util.js';
-import { EL, BORN, REACT, MARK_T, burst, ARMS, ARTS, ARM_IDS, ART_IDS, DUOS, duosOf, HERO, needXp, DIFF, FOES, AFFIX, STAGES, BOSSES, UPS, MAXLV, SLOTS, ITEMS, ITEM_IDS, stat, mods, MU, HUO, TU, JIN, SHUI } from './data.js';
+import { EL, reactOf, MARK_T, burst, ARMS, ARTS, ARM_IDS, ART_IDS, DUOS, duosOf, SETS, SETOF, setCount, setGain, HERO, needXp, DIFF, FOES, AFFIX, BOSSES, UPS, MAXLV, BRLV, SLOTS, ITEMS, ITEM_IDS, stageAt, stat, mods, HUO, TU, SHUI, LEI, FENG, YIN, YANG, DU } from './data.js';
 import { FIRE, TICK, shotStep, blast } from './arms.js';
+import { setStep, setKill } from './sets.js';
 import { foeStep, foeDie } from './foes.js';
 import { BOSS, waves } from './bosses.js';
 
 const CELL = 44, SLOTXY = [[0, 0], [0, -1], [1, -.4], [-1, -.4], [0, -2], [1, -1.4], [-1, -1.4], [0, -3], [1, -2.4], [-1, -2.4], [2, -.8], [-2, -.8], [2, -1.8], [-2, -1.8]];
-export const newRun = (diff, arm, ups, seed) => ({ v: 1, diff, first: arm, arms: { [arm]: 1 }, arts: {}, ups: { ...ups }, lv: 1, xp: 0, coin: 0, kills: 0, stage: 0, hp: null, rolls: 2 + (ups?.yan || 0), bans: 2, out: [], life: 0, retry: DIFF[diff].retry, by: {}, time: 0, picks: 0, react: 0, loop: 0, buy: {}, seed });
+const ASLOTS = 5; // 心法最多五種
+export const newRun = (diff, arm, ups, seed) => ({ v: 2, diff, first: arm, arms: { [arm]: 1 }, br: {}, path: [], arts: {}, ups: { ...ups }, lv: 1, xp: 0, coin: 0, kills: 0, stage: 0, hp: null, rolls: 2 + (ups?.yan || 0), bans: 2, out: [], life: 0, retry: DIFF[diff].retry, by: {}, time: 0, picks: 0, react: 0, loop: 0, buy: {}, seed });
 
 export class Game {
   constructor(R, A, o = {}) {
     this.R = R; this.A = A; this.rng = new Rng(o.seed); this.vw = 400; this.vh = 850; this.in = { mx: 0, my: 0, aim: null }; this.aimMode = 'auto'; this.bd = 1; this.bv = 1; this.auto = false; this.on = o.on || {}; this.cam = { x: 0, y: 0, z: 1 }; this.mode = 'idle'; this.rocks = []; this.decor = []; this.head = new Int32Array(1); this.qn = 0; this.qc = 0; this.next = new Int32Array(1024); this.clearAll();
   }
-  clearAll() { this.foes = []; this.shots = []; this.balls = []; this.zones = []; this.tele = []; this.gems = []; this.fx = []; this.nums = []; this.tasks = []; this.bams = []; this.stones = []; this.lamps = []; this.boss = null; this.bigs = []; this.t = 0; this.hs = 0; this.hsT = -9; this.im = 0; this.jars = []; this.jarT = 0; this.bf = {}; this.guard = 0; this.doll = null; this.itT = 0; this.cutC = 0; this.lastB = -9; }
+  clearAll() { this.foes = []; this.shots = []; this.balls = []; this.zones = []; this.tele = []; this.gems = []; this.fx = []; this.nums = []; this.tasks = []; this.bams = []; this.stones = []; this.lamps = []; this.boss = null; this.bigs = []; this.t = 0; this.hs = 0; this.hsT = -9; this.im = 0; this.jars = []; this.jarT = 0; this.bf = {}; this.guard = 0; this.doll = null; this.itT = 0; this.cutC = 0; this.lastB = -9; this.binds = []; this.wind = null; this.rain = 0; this.set = {}; this.phan = 0; this.haste = {}; }
   // 打中時停頓一下；太密集就略過，免得整場都卡卡的
   stop(s) { if (s >= .04) this.on.heavy?.(); if (this.noStop || this.t - this.hsT < .28) return; this.hsT = this.t; this.hs = Math.max(this.hs, s); }
-  get S() { return STAGES[this.run.stage % STAGES.length]; }
+  get S() { return stageAt(this.run); }
   get D() { return DIFF[this.run.diff]; }
 
   /* ---------- 開局與換卷 ---------- */
   start(run) { this.run = run; this.p = { x: 0, y: 0, vx: 0, vy: 0, hp: 1, aim: 0, face: 1, inv: 0, dash: 0, dcd: 0, dx: 0, dy: 0, an: 0, mv: 0, slow: 0, hitT: 9 }; this.w = {}; this.recalc(); this.p.hp = run.hp ?? this.m.hp; }
   recalc() {
-    const r = this.run, old = this.m?.hp; this.m = mods(r.arts, r.ups); this.s = {}; for (const id in r.arms) { this.s[id] = stat(id, r.arms[id], this.m); this.w[id] ||= { cd: .25 + Math.random() * .3 }; } this.duo = new Set(duosOf(Object.keys(r.arms)));
+    const r = this.run, old = this.m?.hp; this.m = mods(r.arts, r.ups); this.s = {}; r.br ||= {}; const own = Object.keys(r.arms), C = this.sets = setCount(own); if (C.zhulin > 1) { this.m.regen += .8; this.m.spd += .08; } if (C.shanjing > 1) this.m.arm += .1; for (const id of own) { this.s[id] = stat(id, r.arms[id], this.m, r.br[id], setGain(id, C)); this.w[id] ||= { cd: .25 + Math.random() * .3 }; } this.duo = new Set(duosOf(own)); if (C.sici > 3) this.m.react += .4;
     if (old && this.p && this.m.hp > old) this.p.hp += this.m.hp - old; this.pw = burst(r.lv, this.m.react);
   }
   // 把難度和卷數乘進去；無盡模式每多一輪再加成
   scale() { const S = this.S, d = this.D, L = this.run.loop; return { hp: S.hp * d.hp * (1 + L * 1.9), dmg: S.dmg * d.dmg * (1 + L * .32), spd: d.spd * (S.sp || 1) * (1 + L * .05) }; }
   enter(i, props) {
-    this.run.stage = i; this.clearAll(); const S = this.S, p = this.p; this.sc = this.scale(); this.rocks = props || []; p.x = S.w / 2; p.y = S.h / 2; p.vx = p.vy = 0; p.aim = 0; p.inv = 1; p.dash = 0; p.dcd = 0; this.cam.x = p.x; this.cam.y = p.y; this.ei = 0; this.acc = 1.2; this.flow = this.rng.r(0, TAU); this.flowT = 9; this.night = 0; this.nightT = S.cycle || 0; this.mode = 'wave'; this.k0 = this.run.kills; this.by0 = { ...this.run.by }; this.t0 = this.run.time; for (const id in this.w) { const w = this.w[id]; for (const k in w) delete w[k]; w.cd = .3 + this.rng.r(0, .5); }
+    this.run.stage = i; this.clearAll(); const S = this.S, p = this.p; this.sc = this.scale(); this.rocks = props || []; p.x = S.w / 2; p.y = S.h / 2; this.rain = S.rain ? 1 : 0; p.vx = p.vy = 0; p.aim = 0; p.inv = 1; p.dash = 0; p.dcd = 0; this.cam.x = p.x; this.cam.y = p.y; this.ei = 0; this.acc = 1.2; this.flow = this.rng.r(0, TAU); this.flowT = 9; this.night = 0; this.nightT = S.cycle || 0; this.mode = 'wave'; this.k0 = this.run.kills; this.by0 = { ...this.run.by }; this.t0 = this.run.time; for (const id in this.w) { const w = this.w[id]; for (const k in w) delete w[k]; w.cd = .3 + this.rng.r(0, .5); }
     const g = new Int32Array(Math.ceil(S.w / CELL + 2) * Math.ceil(S.h / CELL + 2)); this.head = g; this.gw = Math.ceil(S.w / CELL + 2); this.gh = Math.ceil(S.h / CELL + 2); this.hist = []; if (!this.train) for (let i = 0; i < 3; i++) this.putJar();
   }
 
@@ -56,36 +58,59 @@ export class Game {
   // o：el 五行、dir 是否為指向攻擊、kb 擊退、crit 必定爆擊、tick 持續傷害、mark:0 不染色、soft 只在沒有顏色時染色
   hit(e, dmg, src, o = {}) {
     if (e.jar) { this.smash(e); return 1; }
-    if (e.dead || e.gone || e.rise > .3 || dmg <= 0) return 0; const T = e.host || e; if (T.body && this.qn) { if (T.qs.includes(this.qn)) return 0; T.qs.push(this.qn); if (T.qs.length > 5) T.qs.shift(); } const m = this.m, p = this.p; let d = dmg, cr = o.crit || (!o.nocrit && (this.bf.brush > 0 || this.rng.f() < m.crit)), bl = 0;
+    if (e.dead || e.gone || e.rise > .3 || dmg <= 0) return 0; const T = e.host || e; if (T.body && this.qn) { if (T.qs.includes(this.qn)) return 0; T.qs.push(this.qn); if (T.qs.length > 5) T.qs.shift(); } const m = this.m, p = this.p, st = SETOF[src], sn = st ? this.sets[st] || 0 : 0, W = st ? this.s[src] : null; let d = dmg, cr = o.crit || (!o.nocrit && (this.bf.brush > 0 || this.rng.f() < m.crit + (W?.crit || 0))), bl = 0;
+    if (sn > 1) { if (st === 'fumo' && (e.elite || e.boss)) d *= 1.25; else if (st === 'fengyu' && e.mark >= 0) d *= 1.3; } if (e.sink > 0) d *= 1.2;
     if (e.shell && o.dir) { const ox = o.ox ?? p.x, oy = o.oy ?? p.y, a = Math.abs(angDiff(e.dir, Math.atan2(oy - e.y, ox - e.x))); if (a < e.shell.H) { d *= 1 - e.shell.cut; bl = 1; } }
-    if (e.vuln > 0) d *= 1.2; if (e.affix === 'jian') d *= .65; if (e.guard) d *= 1 - e.guard; if (cr) d *= m.cdmg; d = Math.max(1, Math.round(d + 1e-9));
-    T.hp -= d; e.fl = bl ? .06 : .11; if (e.host) e.host.fl = .05; this.run.by[src] = (this.run.by[src] || 0) + d; this.dealt = (this.dealt || 0) + d; this.num(e, d, cr, o.el, o.tick ? src : null, bl, src === 'po');
-    if (o.kb && !e.boss && !e.noKb) { const a = o.ka ?? Math.atan2(e.y - (o.oy ?? p.y), e.x - (o.ox ?? p.x)), k = o.kb / e.m; e.kx += Math.cos(a) * k; e.ky += Math.sin(a) * k; } if (o.stun) this.stun(e, o.stun); if (o.slow) this.slow(e, o.slow, o.slowT || 1);
-    if (o.el != null && o.mark !== 0 && !(T.hp <= 0)) this.dye(e, o.el, o.soft); else if (o.el != null && o.mark !== 0 && e.mark >= 0 && BORN[o.el] === e.mark && !(e.imm > 0)) this.react(e, o.el);
+    if (e.vuln > 0) d *= 1.2; if (e.affix === 'jian') d *= .65; if (e.guard) d *= 1 - e.guard; if (cr) d *= W?.cx || m.cdmg; d = Math.max(1, Math.round(d + 1e-9));
+    T.hp -= d; if (!o.tick) e.hb = .7; e.fl = bl ? .06 : .11; if (e.host) e.host.fl = .05; this.run.by[src] = (this.run.by[src] || 0) + d; this.dealt = (this.dealt || 0) + d; this.num(e, d, cr, o.el, o.tick ? src : null, bl, src === 'po');
+    if (o.kb && !e.boss && !e.noKb) { const a = o.ka ?? Math.atan2(e.y - (o.oy ?? p.y), e.x - (o.ox ?? p.x)), k = o.kb / e.m; e.kx += Math.cos(a) * k; e.ky += Math.sin(a) * k; } if (o.lift && !e.boss) { this.stun(e, o.lift); e.lift = o.lift; e.liftT = o.lift; } else if (o.stun) this.stun(e, o.stun); if (o.slow) this.slow(e, o.slow, o.slowT || 1);
+    if (o.el != null && o.mark !== 0 && !(T.hp <= 0)) this.dye(e, o.el, o.soft); else if (o.el != null && o.mark !== 0 && !(e.imm > 0)) { const Q = reactOf(e.mark, o.el); if (Q) this.react(e, o.el, Q); }
+    if (e.bind > 0 && !o.bd) { let n = 0; for (const q of this.binds) if (q !== e && !q.dead && q.bind > 0 && n++ < 4) this.hit(q, d * .25, 'teng', { bd: 1, nocrit: 1, tick: 1 }); }
     if (!o.tick) { this.A.hit(cr, bl); if (this.im < 5) { this.im++; this.fx.push({ k: 'im', x: e.x, y: e.y - Math.min(24, e.r * .8), a: o.ka ?? Math.atan2(e.y - (o.oy ?? p.y), e.x - (o.ox ?? p.x)), r: (cr ? 30 : 20) + Math.min(16, e.r * .5), el: o.el ?? -1, cr, bl, t: 0, T: cr ? .3 : .22, sd: this.rng.f() }); } } if (T.hp <= 0 && !T.dead) this.kill(T, src, o); return d;
   }
   stun(e, t) { if (e.boss) { e.slowV = Math.max(e.slowV || 0, .3); e.slowT = Math.max(e.slowT || 0, t); } else { e.stun = Math.max(e.stun || 0, t); } }
   slow(e, v, t) { if (!(e.slowT > 0) || v >= e.slowV) { e.slowV = e.boss ? v * .4 : v; e.slowT = t; } }
   dye(e, el, soft) {
-    if (e.imm > 0) return; if (e.mark >= 0 && BORN[el] === e.mark) return this.react(e, el); if (soft && e.mark >= 0 && e.mark !== el) return; e.mark = el; e.markT = MARK_T;
+    if (e.imm > 0) return; const Q = reactOf(e.mark, el); if (Q) return this.react(e, el, Q); if (soft && e.mark >= 0 && e.mark !== el) return; e.mark = el; e.markT = MARK_T;
   }
-  react(e, el) {
-    const Q = REACT[el], P = this.pw; e.mark = -1; e.imm = .8; this.run.react++; (this.hist.length < 60) && this.hist.push(Q.ch); const o = { el, mark: 0, nocrit: 1 }, src = 'po'; this.A.react(el); this.fx.push({ k: 'glyph', ch: Q.ch, x: e.x, y: e.y - e.r - 34, t: 0, T: .9, el }); this.R.ink(e.x, e.y, 34, .7, EL[el].c); this.R.ink(e.x, e.y, 26, .5, EL[Q.from].c); this.R.push(e.x, e.y, 60, 0, 0, 150, 90);
-    if (el === MU) { this.stun(e, 1.2); e.root = 1.2; this.heal(1, 1); this.fx.push({ k: 'vines', e, x: e.x, y: e.y, r: e.r, t: 0, T: 1.2 }); this.hit(e, P, src, o); }
-    else if (el === HUO) { this.boom(e.x, e.y, Q.r, HUO); this.near(e.x, e.y, Q.r, q => this.hit(q, P * Q.k, src, { ...o, kb: 90, ka: Math.atan2(q.y - e.y, q.x - e.x) })); }
-    else if (el === TU) this.zone({ k: 'ash', x: e.x, y: e.y, r: Q.r, dur: 3, tick: .5, dmg: P * Q.k, src, el: TU, slow: .3, mark: 0 });
-    else if (el === JIN) { e.vuln = 4; this.fx.push({ k: 'pierce', x: e.x, y: e.y, t: 0, T: .35, r: e.r + 22, a: this.rng.r(0, TAU) }); this.hit(e, P * Q.k, src, o); }
-    else { this.fx.push({ k: 'frost', x: e.x, y: e.y, r: Q.r, t: 0, T: .6 }); this.near(e.x, e.y, Q.r, q => { this.stun(q, 1.5); q.ice = 1.5; this.hit(q, P * Q.k, src, o); }); }
+  // 十六種破墨。Q 是配方，el 是後來破開它的那個顏色
+  react(e, el, Q) {
+    const P = this.pw, x = e.x, y = e.y, from = e.mark, src = 'po', o = { el, mark: 0, nocrit: 1 }, F = this.fx, at = Math.atan2, around = (r, fn) => this.near(x, y, r, fn); e.mark = -1; e.imm = .8; this.run.react++; (this.run.seen ||= {})[Q.ch] = 1; if (this.hist.length < 60) this.hist.push(Q.ch); this.on.react?.(Q.ch);
+    this.A.react(Q.ch, el); F.push({ k: 'glyph', ch: Q.ch, x, y: y - e.r - 34, t: 0, T: .9, el, e2: from }); this.R.ink(x, y, 34, .7, EL[el].c); this.R.ink(x, y, 26, .5, EL[from].c); this.R.push(x, y, 60, 0, 0, 150, 90);
+    switch (Q.ch) {
+      case '榮': this.stun(e, 1.2); e.root = 1.2; this.heal(1, 1); F.push({ k: 'vines', e, x, y, r: e.r, t: 0, T: 1.2 }); this.hit(e, P, src, o); break;
+      case '燎': this.boom(x, y, Q.r, HUO); around(Q.r, q => this.hit(q, P * Q.k, src, { ...o, kb: 90, ka: at(q.y - y, q.x - x) })); break;
+      case '燼': this.zone({ k: 'ash', x, y, r: Q.r, dur: 3, tick: .5, dmg: P * Q.k, src, el: TU, slow: .3, mark: 0 }); break;
+      case '鋒': e.vuln = 4; F.push({ k: 'pierce', x, y, t: 0, T: .35, r: e.r + 22, a: this.rng.r(0, TAU) }); this.hit(e, P * Q.k, src, o); break;
+      case '凝': F.push({ k: 'frost', x, y, r: Q.r, t: 0, T: .6 }); around(Q.r, q => { this.stun(q, 1.5); q.ice = 1.5; this.hit(q, P * Q.k, src, o); }); break;
+      case '霆': { const seen = new Set([e.host || e]); let cx = x, cy = y; this.A.thunder(.6); this.R.flash([.86, .88, 1], .08, 12); F.push({ k: 'bolt', x0: x + 20, y0: y - 150, x1: x, y1: y, T: .3, t: 0, r: 26, big: 1, sd: this.rng.f(), c: LEI }); this.hit(e, P * Q.k, src, o);
+        for (let i = 1; i < Q.nt; i++) { let b = null, bd = Q.r; this.near(cx, cy, Q.r, (q, dx, dy) => { if (seen.has(q.host || q) || q.jar) return; const d = hyp(dx, dy); if (d < bd) { bd = d; b = q; } }); if (!b) break; seen.add(b.host || b); const x0 = cx, y0 = cy; cx = b.x; cy = b.y; this.later(i * .05, () => { if (b.dead) return; F.push({ k: 'bolt', x0, y0: y0 - 6, x1: b.x, y1: b.y - 6, T: .3, t: 0, sd: this.rng.f(), c: LEI }); this.hit(b, P * Q.k, src, o); }); } break; }
+      case '磁': F.push({ k: 'magnet', x, y, r: Q.r, t: 0, T: .5, sd: this.rng.f() }); around(Q.r, q => { if (q.boss || q.noKb) return; q.tug = { x, y, t: .24 }; }); this.later(.26, () => { this.boom(x, y, 54, 5, .7); this.near(x, y, Q.r * .8, q => this.hit(q, P * Q.k, src, o)); }); break;
+      case '颺': F.push({ k: 'gale', x, y, r: Q.r, t: 0, T: .6, sd: this.rng.f(), fire: 1 }); this.A.flame(.4); around(Q.r, q => { this.hit(q, P * Q.k, src, { ...o, kb: 70, ka: at(q.y - y, q.x - x) }); this.burn(q, P * Q.bk, src); }); break;
+      case '瘴': { const a = this.p.aim; this.zone({ k: 'mist', x, y, vx: Math.cos(a) * 46, vy: Math.sin(a) * 46, r: Q.r, dur: 3, tick: .5, dmg: P * Q.k, src, el: DU, mark: 0 }); break; }
+      case '蝕': e.rot = { d: P * Q.k, n: Q.nt, acc: 0, r: Q.r }; F.push({ k: 'rot', e, x, y, r: e.r + 10, t: 0, T: .6 }); break;
+      case '爆': this.boom(x, y, Q.r, DU); F.push({ k: 'spark', x, y, r: Q.r, t: 0, T: .6, sd: this.rng.f(), du: 1 }); this.R.shake(4); around(Q.r, q => this.hit(q, P * Q.k, src, { ...o, kb: 170, ka: at(q.y - y, q.x - x) })); break;
+      case '冥': F.push({ k: 'dark', x, y, r: Q.r, t: 0, T: .9, sd: this.rng.f() }); around(Q.r, q => { this.slow(q, .6, 3); this.hit(q, P * Q.k, src, o); }); break;
+      case '震': F.push({ k: 'after', x, y, r: Q.r, t: 0, T: .5, sd: this.rng.f() }); F.push({ k: 'spire', x, y, r: 40, t: 0, T: .7, lo: 1, sd: this.rng.f() }); this.R.shake(6); this.R.shock(x, y, .8); this.A.chop(1); around(Q.r, q => { this.stun(q, 1); this.hit(q, P * Q.k, src, { ...o, kb: 90, ka: at(q.y - y, q.x - x) }); }); break;
+      case '虹': F.push({ k: 'rainbow', x, y, r: Q.r, t: 0, T: .9, sd: this.rng.f() }); this.heal(1, 1); around(Q.r, q => this.hit(q, P * Q.k, src, o)); break;
+      case '曜': F.push({ k: 'sunburst', x, y, r: Q.r, t: 0, T: .7, sd: this.rng.f() }); this.R.flash([1, .94, .7], .14, 9); this.R.shake(5); this.A.boom(90); around(Q.r, q => this.hit(q, P * Q.k, src, { ...o, kb: 120, ka: at(q.y - y, q.x - x) })); break;
+      case '噬': F.push({ k: 'devour', e, x, y, r: e.r + 26, t: 0, T: .6, sd: this.rng.f() }); this.heal(2, 1); if (!this.exec(e, .15, src)) this.hit(e, P * Q.k, src, o); break;
+    }
   }
+  // 生命太低的小怪直接收走
+  exec(e, k, src, o = {}) { const T = e.host || e; if (T.boss || T.elite || T.jar || T.dead || T.train || T.hp / T.mhp > k) return 0; this.hit(T, T.hp + 1, src, { nocrit: 1, mark: 0, ...o }); return 1; }
+  burn(e, d, src, n = 6) { if (e.jar) return; e.burn = { d, n, acc: e.burn ? e.burn.acc : 0, src }; }
+  // 疊毒：d 是每一層每 0.5 秒的傷害
+  poison(e, d, src, max = 5, n = 1) { const T = e.host || e; if (T.jar || T.dead) return 0; const w = this.sets.wudu > 1 && src !== 'wudu'; if (w) { d *= 1.6; n++; } const P = T.poi; if (P) { P.st = Math.min(max, P.st + n); P.t = 3; if (d >= P.d) { P.d = d; P.src = src; } } else T.poi = { d, st: Math.min(max, n), t: 3, acc: 0, src }; return T.poi.st; }
   num(e, v, cr, el, tick, bl, po) {
-    if (tick) { const n = e.nq; if (n && n.src === tick && n.t < .42 && this.nums.includes(n)) { n.v += v; n.t = Math.min(n.t, .1); n.cr ||= cr; n.pop = .1; return; } }
+    if (tick) { const n = e.nq; if (n && n.src === tick && n.t < .42 && this.t - n.at < .5 && this.nums.includes(n)) { n.v += v; n.t = Math.min(n.t, .1); n.cr ||= cr; n.pop = .1; return; } }
     // 同一隻、同一個數字在很短的時間內連中，寫成「48×3」
-    const l = e.nl; if (!tick && l && l.v === v && !l.cr === !cr && l.t < .3) { l.c = (l.c || 1) + 1; l.t = Math.min(l.t, .06); l.pop = .1; return; }
+    const l = e.nl; if (!tick && l && l.v === v && !l.cr === !cr && l.t < .3) { l.c = (l.c || 1) + 1; l.w = (String(v).length + String(l.c).length + .9) * (cr ? 5.6 : 4.2) + 2; l.t = Math.min(l.t, .06); l.pop = .1; return; }
     // 畫面上的數字已經很多時，只留爆擊和比較大的
     this.navg = (this.navg || v) * .94 + v * .06; if (this.nums.length > 64 && !cr && v < this.navg * 1.1) return; if (this.nums.length > 110) this.nums.shift(); const w = String(v).length * (cr ? 5.6 : 4.2) + 2, N = this.nums, x0 = e.x + this.rng.r(-3, 3), y0 = e.y - e.r - 8; let x = x0, y = y0, ok = 0;
-    // 跟還沒飄走的數字錯開：先往上，再往兩旁找空位。周圍真的滿了，就只留爆擊
-    for (const [cx, cy] of SLOTXY) { x = x0 + cx * (w * 2 + 1); y = y0 + cy * 12.5; ok = 1; for (let i = N.length - 1, c = 0; i >= 0 && c < 44; i--, c++) { const q = N[i]; if (q.s || q.t > .5) continue; const u = 1 - q.t / q.T; if (Math.abs(q.x - x) < w + q.w && Math.abs(q.y - 24 * (1 - u * u * u) - y) < (cr || q.cr ? 14 : 11.5)) { ok = 0; break; } } if (ok) break; } if (!ok && !cr) return;
-    const n = { x, y, w, v, t: 0, T: cr ? .95 : .74, cr, el: el ?? -1, src: tick, bl, po, vx: 0, pop: .12 }; this.nums.push(n); if (tick) e.nq = n; else e.nl = n;
+    // 跟還沒飄走的數字錯開：先往上，再往兩旁找空位。周圍真的滿了，爆擊可以頂掉比較小或比較舊的數字，其他的就不寫
+    for (const [cx, cy] of SLOTXY) { x = x0 + cx * (w * 2 + 1); y = y0 + cy * 12.5; ok = 1; for (let i = N.length - 1, c = 0; i >= 0 && c < 44; i--, c++) { const q = N[i]; if (q.s || q.t > .5) continue; const u = 1 - q.t / q.T; if (Math.abs(q.x - x) < w + q.w && Math.abs(q.y - 24 * (1 - u * u * u) - y) < (cr || q.cr ? 14 : 11.5)) { ok = 0; break; } } if (ok) break; } if (!ok) { if (!cr) return; const B = []; for (const q of N) { if (q.s || q.t > .6) continue; const u = 1 - q.t / q.T; if (Math.abs(q.x - x0) < w + q.w && Math.abs(q.y - 24 * (1 - u * u * u) - y0) < 14) { if (q.cr && q.v >= v && q.t < .3) return; B.push(q); } } for (const q of B) N.splice(N.indexOf(q), 1); x = x0; y = y0; }
+    const n = { x, y, w, v, at: this.t, t: 0, T: cr ? .95 : .74, cr, el: el ?? -1, src: tick, bl, po, vx: 0, pop: .12 }; this.nums.push(n); if (tick) e.nq = n; else e.nl = n;
   }
   say(x, y, s, c, big) { this.nums.push({ x, y, s, t: 0, T: 1.1, c, cr: big, vx: 0, pop: .12, el: -1 }); }
   boom(x, y, r, el, q = 1) { this.fx.push({ k: 'boom', x, y, r, t: 0, T: .42, el, sd: this.rng.f(), rot: this.rng.r(0, TAU) }); this.R.ink(x, y, r * .8, .55 * q, EL[el].c); this.R.push(x, y, r * 1.3, 0, 0, 260 * q, 40); this.R.stamp(R => R.blot(x, y, r * .72, [.12, .1, .1], .13 * q, { seed: x * .013 % 1, wash: .7, rough: .5 })); this.A.boom(r); }
@@ -94,7 +119,7 @@ export class Game {
   hurt(dmg, x, y, by) {
     const p = this.p; if (p.inv > 0 || p.dash > 0 || this.mode === 'over' || this.mode === 'clear' || this.god) return false; for (const b of this.balls) if (!b.gone && !b.hard && hyp(b.x - p.x, b.y - p.y) < 96) { b.gone = 1; this.fx.push({ k: 'ting', x: b.x, y: b.y, t: 0, T: .25 }); } // 身邊的敵彈一起震散，不會連著中
     if (this.guard > 0) { this.guard--; p.inv = .8; this.fx.push({ k: 'gong', x: p.x, y: p.y - 12, r: 34, t: 0, T: .5, sd: this.rng.f() }); this.A.item('guard'); this.R.shake(3); this.R.push(p.x, p.y, 90, 0, 0, 260); this.on.guard?.(this.guard); return true; }
-    const d = Math.max(1, Math.round(dmg * this.sc.dmg * (1 - this.m.arm))); p.hp -= d; p.inv = x == null ? .85 : HERO.inv; p.hitT = 0; this.nums.push({ x: p.x, y: p.y - 40, s: '−' + d, t: 0, T: .9, c: [.75, .05, .1], cr: 1, vx: 0, pop: .12, el: -1 }); this.R.shake(6); this.R.flash([.75, .06, .08], .22, 7); this.A.hurt(p.hp / this.m.hp); this.R.ink(p.x, p.y - 12, 26, .8, [.7, .06, .08]); this.lastBy = by; this.on.hurt?.(d);
+    const d = Math.max(1, Math.round(dmg * this.sc.dmg * (1 - this.m.arm) * (this.phan > 0 && this.sets.santai > 2 ? .5 : 1))); p.hp -= d; p.inv = x == null ? .85 : HERO.inv; p.hitT = 0; this.nums.push({ x: p.x, y: p.y - 40, s: '−' + d, t: 0, T: .9, c: [.75, .05, .1], cr: 1, vx: 0, pop: .12, el: -1 }); this.R.shake(6); this.R.flash([.75, .06, .08], .22, 7); this.A.hurt(p.hp / this.m.hp); this.R.ink(p.x, p.y - 12, 26, .8, [.7, .06, .08]); this.lastBy = by; this.on.hurt?.(d);
     if (p.hp <= 0) this.fall(); return true;
   }
   fall() {
@@ -105,9 +130,11 @@ export class Game {
 
   /* ---------- 敵人 ---------- */
   spawn(k, x, y, o = {}) {
-    const F = FOES[k], S = this.sc, sz = o.size || 1, el = o.elite, e = { k, x, y, vx: 0, vy: 0, kx: 0, ky: 0, r: F.r * sz * (el ? 1.5 : 1), hp: F.hp * S.hp * sz * sz * (el ? 9 : 1), dmg: F.dmg * (el ? 1.35 : 1), spd: F.spd * S.spd * (el ? .92 : 1) * this.rng.r(.92, 1.08), xp: el ? 0 : F.xp, m: F.m * (el ? 4 : 1), fly: F.fly, t: this.rng.r(0, 3), st: 0, sc: sz * (el ? 1.6 : 1), elite: el, affix: null, mark: -1, markT: 0, fl: 0, dir: 0, face: 1, sd: this.rng.f(), an: this.rng.r(0, 4), rise: 0, ...o };
-    if (el) { e.affix = this.rng.pick(Object.keys(AFFIX)); if (e.affix === 'xun') e.spd *= 1.4; e.big = e.r > 24; } if (F.r > 24) e.big = 1; if (k === 'turtle') e.shell = { H: 1.25, cut: .75 }; if (k === 'crab') e.noKb = 1; e.mhp = e.hp; if (this.view(x, y, 6) && !o.quiet) e.rise = .65; if (this.bf.seal > 0) e.stun = e.tag = this.bf.seal; this.foes.push(e); if (e.big) this.bigs.push(e); this.on.met?.(k); return e;
+    const F = FOES[k], S = this.sc, sz = o.size || 1, el = o.elite, e = { k, x, y, vx: 0, vy: 0, kx: 0, ky: 0, r: F.r * sz * (el ? 1.5 : 1), hp: F.hp * S.hp * sz * sz * (el ? 9 : 1), dmg: F.dmg * (el ? 1.35 : 1), spd: F.spd * S.spd * (el ? .92 : 1) * this.rng.r(.92, 1.08), xp: el ? 0 : F.xp, m: F.m * (el ? 4 : 1), fly: F.fly, tough: F.hp >= 70, t: this.rng.r(0, 3), st: 0, sc: sz * (el ? 1.6 : 1), elite: el, affix: null, mark: -1, markT: 0, fl: 0, dir: 0, face: 1, sd: this.rng.f(), an: this.rng.r(0, 4), rise: 0, ...o };
+    if (el) { e.affix = this.rng.pick(Object.keys(AFFIX)); if (e.affix === 'xun') e.spd *= 1.4; e.big = e.r > 24; } if (F.r > 24) e.big = 1; if (k === 'turtle') e.shell = { H: 1.25, cut: .75 }; if (k === 'crab' || k === 'ding') e.noKb = 1; if (k === 'jiao') { e.body = 1; e.qs = []; } e.mhp = e.hp; if (this.view(x, y, 6) && !o.quiet) e.rise = .65; if (this.bf.seal > 0) e.stun = e.tag = this.bf.seal; this.foes.push(e); if (e.big) this.bigs.push(e); this.on.met?.(k); return e;
   }
+  // 蠻蠻：兩隻一組，中間連著一條線
+  pair(x, y) { const a = this.rng.r(0, TAU), L = []; for (const s of [-1, 1]) { const w = this.inside(x + Math.cos(a) * 34 * s, y + Math.sin(a) * 34 * s, 14); L.push(this.spawn('manman', w.x, w.y, { hue: s > 0 ? 1 : 0, nopair: 1 })); } L[0].mate = L[1]; L[1].mate = L[0]; return L; }
   // 視窗外圍的出生點，夾在紙的範圍裡
   edge(a, extra = 34) { const S = this.S, c = Math.cos(a), s = Math.sin(a), hw = this.vw / 2 + extra, hh = this.vh / 2 + extra, k = Math.min(hw / Math.max(Math.abs(c), .001), hh / Math.max(Math.abs(s), .001)); return this.inside(this.cam.x + c * k, this.cam.y + s * k, 16); }
   inside(x, y, m = 12) { const S = this.S; if (S.round) { const R = S.w / 2 - m, dx = x - S.w / 2, dy = y - S.h / 2, d = hyp(dx, dy); return d > R ? { x: S.w / 2 + dx / d * R, y: S.h / 2 + dy / d * R, out: 1 } : { x, y }; } const nx = clamp(x, m, S.w - m), ny = clamp(y, m, S.h - m); return { x: nx, y: ny, out: nx !== x || ny !== y }; }
@@ -115,12 +142,13 @@ export class Game {
   director(dt) {
     const S = this.S, t = this.t, u = clamp(t / S.time, 0, 1), cap = lerp(S.cap[0], S.cap[1], u) * (1 + this.run.loop * .15), rate = lerp(S.rate[0], S.rate[1], u); this.flowT -= dt; if (this.flowT < 0) { this.flowT = this.rng.r(9, 14); this.flow += this.rng.sign() * this.rng.r(1, 2.4); }
     while (this.ei < S.ev.length && t >= S.ev[this.ei][0]) this.event(...S.ev[this.ei++].slice(1));
-    this.acc += rate * dt * (this.foes.length < cap * .35 ? 1.8 : 1); if (this.acc >= 3 && this.foes.length < cap) { const n = this.rng.i(2, 4), a = this.rng.chance(.62) ? this.flow + this.rng.r(-.5, .5) : this.rng.r(0, TAU), q = this.edge(a); for (let i = 0; i < n && this.foes.length < cap + 3; i++) { this.acc--; const w = this.inside(q.x + this.rng.r(-34, 34), q.y + this.rng.r(-34, 34), 16); this.spawn(this.pickMix(t), w.x, w.y); } } else if (this.foes.length >= cap) this.acc = Math.min(this.acc, 3);
+    this.acc += rate * dt * (this.foes.length < cap * .35 ? 1.8 : 1); if (this.acc >= 3 && this.foes.length < cap) { const n = this.rng.i(2, 4), a = this.rng.chance(.62) ? this.flow + this.rng.r(-.5, .5) : this.rng.r(0, TAU), q = this.edge(a); for (let i = 0; i < n && this.foes.length < cap + 3; i++) { this.acc--; const w = this.inside(q.x + this.rng.r(-34, 34), q.y + this.rng.r(-34, 34), 16), k = this.pickMix(t); if (k === 'manman') { this.pair(w.x, w.y); this.acc--; } else this.spawn(k, w.x, w.y); } } else if (this.foes.length >= cap) this.acc = Math.min(this.acc, 3);
     if (t >= S.time) this.bossIn();
   }
   event(k, foe, n) {
     const p = this.p, R = this.rng; this.on.event?.(k, foe);
     if (k === 'elite') { const q = this.edge(this.flow, 40); this.spawn(foe, q.x, q.y, { elite: 1 }); this.A.elite(); }
+    else if (k === 'pairs') { const a0 = this.flow; for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * .5, q = this.edge(a, 40); this.pair(q.x, q.y); } }
     else if (k === 'ring') { const r = Math.min(230, Math.max(this.vw, this.vh) * .42); for (let i = 0; i < n; i++) { const a = i / n * TAU, q = this.inside(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 14), e = this.spawn(foe, q.x, q.y); e.rise = 1; e.ring = 5; } this.A.ring(); }
     else if (k === 'flock') { const a = R.pick([0, Math.PI, R.r(0, TAU)]), c = Math.cos(a), s = Math.sin(a), d = this.vw * .6 + 80; for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 26, x = p.x - c * (d + Math.abs(o) * .8) - s * o, y = p.y - s * (d + Math.abs(o) * .8) + c * o, e = this.spawn(foe, x, y, { quiet: 1 }); if (foe === 'bird') { e.vx = c * e.spd; e.vy = s * e.spd; } e.dir = a; } }
     else if (k === 'side') { const a = R.pick([0, Math.PI]) + R.r(-.3, .3), q = this.edge(a); for (let i = 0; i < n; i++) { const w = this.inside(q.x + R.r(-50, 50), q.y + R.r(-170, 170), 14); this.spawn(foe, w.x, w.y); } }
@@ -132,14 +160,14 @@ export class Game {
     if (e.dead) return; e.dead = 1; e.hp = 0; this.run.kills++; const R = this.R, c = o.el != null ? EL[o.el].c : [.09, .085, .1]; if (e.boss && !e.part) return this.bossDown(e); if (e.part) { this.fx.push({ k: 'die', e, x: e.x, y: e.y, t: 0, T: .5 }); R.ink(e.x, e.y - 20, 60, .9); this.run.kills--; return; }
     this.A.kill(e.elite); this.fx.push({ k: 'die', e, x: e.x, y: e.y, t: 0, T: .34 }); R.ink(e.x, e.y - 4, e.r * 1.7, .75); R.ink(e.x, e.y, e.r * 1.2, .4, c); R.push(e.x, e.y, e.r * 4, e.kx * .8, e.ky * .8, 90, this.rng.r(-80, 80)); const sd = this.rng.f(), sz = e.r * this.rng.r(.7, 1.25); R.stamp(q => { q.blot(e.x, e.y, sz, [.12, .11, .13], .2, { seed: sd, wash: .75, rough: .7 }); if (o.el != null) q.blot(e.x + sz * .4, e.y + sz * .3, sz * .7, c, .16, { seed: sd + .3, wash: .6, rough: .7 }); });
     for (const b of this.balls) if (b.own === e && !b.gone) { b.gone = 1; this.fx.push({ k: 'ting', x: b.x, y: b.y, t: 0, T: .25 }); }
-    foeDie(this, e); if (e.elite) { this.gems.push({ k: 'chest', x: e.x, y: e.y, t: 0, v: 0 }); this.drop(this.roll(), e.x, e.y); this.coins(e.x, e.y, 9); R.shock(e.x, e.y, .8); this.hs = .07; }
+    foeDie(this, e); if (e.rot?.n > 0) { const Q = []; this.near(e.x, e.y, e.rot.r, q => { if (!q.jar && !q.rot && Q.length < 2) Q.push(q); }); for (const q of Q) { q.rot = { ...e.rot, acc: 0 }; this.fx.push({ k: 'rot', e: q, x: q.x, y: q.y, r: q.r + 10, t: 0, T: .6 }); } } setKill(this, e, src); if (e.elite) { this.gems.push({ k: 'chest', x: e.x, y: e.y, t: 0, v: 0 }); this.drop(this.roll(), e.x, e.y); this.coins(e.x, e.y, 9); R.shock(e.x, e.y, .8); this.hs = .07; }
     if (e.xp && !(this.S.time && this.mode === 'clear')) this.gem(e.x, e.y, e.xp); if (this.rng.f() < .05) this.coins(e.x, e.y, 1); if (this.itT > 18 && this.rng.f() < (this.itT - 18) * .003) { this.itT = 0; this.drop(this.roll(), e.x, e.y); }
     // 神兵「燎原」：著火的敵人倒下時爆開。「玄冰」：圈內倒下的敵人碎成冰屑
     const h = this.s.hulu, y = this.s.yu; if (h?.burst && e.burn && src !== 'life') { const x0 = e.x, y0 = e.y; this.later(.06, () => blast(this, x0, y0, 60, h.dmg * h.burst, 'hulu', HUO, { lite: 1, snd: 'popm', kb: 110, spk: .7 })); } if (y?.shat && hyp(e.x - this.p.x, e.y - this.p.y) < y.r + e.r) { const x0 = e.x, y0 = e.y; this.later(.06, () => blast(this, x0, y0, 56, y.dmg * y.shat, 'yu', SHUI, { lite: 1, snd: 'frost', kb: 60, spk: .95, acc: 7 })); }
   }
   gem(x, y, v) { if (this.gems.length > 240) { let b = null, bd = 1e9; for (const g of this.gems) if (g.k === 'xp') { const d = hyp(g.x - x, g.y - y); if (d < bd) { bd = d; b = g; } } if (b) { b.v += v; return; } } const a = this.rng.r(0, TAU); this.gems.push({ k: 'xp', x, y, vx: Math.cos(a) * 50, vy: Math.sin(a) * 50, t: 0, v }); }
   coins(x, y, n) { for (let i = 0; i < n; i++) { const a = this.rng.r(0, TAU), s = this.rng.r(40, 130); this.gems.push({ k: 'coin', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, v: 1 }); } }
-  bossIn() { const S = this.S; this.mode = 'boss'; this.t = S.time; for (const e of this.foes) if (!e.elite && this.rng.f() < .55 && !this.view(e.x, e.y, 0)) e.dead = 2; const B = BOSSES[S.boss], q = this.inside(this.p.x + this.rng.sign() * 90, this.p.y - Math.min(230, this.vh * .3), 90), hp = Math.round(B.hp * this.D.hp * (1 + this.run.loop * 1.9)), b = { k: S.boss, boss: 1, big: 1, x: q.x, y: q.y, vx: 0, vy: 0, kx: 0, ky: 0, r: B.r, hp, mhp: hp, dmg: B.dmg, m: 99, t: 0, st: 0, sc: 1, mark: -1, markT: 0, fl: 0, dir: Math.PI / 2, face: 1, sd: .37, an: 0, rise: 1.5, spd: 60 }; this.boss = b; this.foes.push(b); this.bigs.push(b); if (this.bossHp) { b.hp = Math.max(1, Math.round(hp * this.bossHp)); this.bossHp = 0; } BOSS[S.boss].init(this, b); this.on.boss?.(S.boss, b); this.A.boss(this.run.stage % 6); this.R.shock(b.x, b.y, 1.2); }
+  bossIn() { const S = this.S; this.mode = 'boss'; this.t = S.time; for (const e of this.foes) if (!e.elite && this.rng.f() < .55 && !this.view(e.x, e.y, 0)) e.dead = 2; const B = BOSSES[S.boss], q = this.inside(this.p.x + this.rng.sign() * 90, this.p.y - Math.min(230, this.vh * .3), 90), hp = Math.round(S.bhp * B.k * this.D.hp * (1 + this.run.loop * 1.9)), b = { k: S.boss, boss: 1, big: 1, x: q.x, y: q.y, vx: 0, vy: 0, kx: 0, ky: 0, r: B.r, hp, mhp: hp, dmg: S.bd, m: 99, t: 0, st: 0, sc: 1, mark: -1, markT: 0, fl: 0, dir: Math.PI / 2, face: 1, sd: .37, an: 0, rise: 1.5, spd: 60 }; this.boss = b; this.foes.push(b); this.bigs.push(b); if (this.bossHp) { b.hp = Math.max(1, Math.round(hp * this.bossHp)); this.bossHp = 0; } BOSS[S.boss].init(this, b); this.on.boss?.(S.boss, b); this.A.boss(S.id); this.R.shock(b.x, b.y, 1.2); }
   bossDown(b) {
     BOSS[b.k].end?.(this, b); this.mode = 'clear'; this.clearT = 0; this.hs = .32; const R = this.R; this.A.bossDead(); R.shock(b.x, b.y, 2, 640); R.flash([1, .98, .92], .8, 2.6); R.shake(14); for (let i = 0; i < 10; i++) { R.ink(b.x + this.rng.r(-50, 50), b.y + this.rng.r(-50, 40), 60, 1.1); } R.push(b.x, b.y, 220, 0, 0, 520, 200); R.stamp(q => { for (let i = 0; i < 7; i++) q.blot(b.x + Math.cos(i * 2.4) * 40, b.y + Math.sin(i * 2.4) * 30, 30 + i * 5, [.12, .1, .12], .3, { seed: i * .17, wash: .7, rough: .6 }); });
     this.balls.length = 0; this.tele.length = 0; this.fx.push({ k: 'bossdie', e: b, x: b.x, y: b.y, t: 0, T: 1.8 }); for (const e of this.foes) if (!e.dead && e !== b) { e.dead = 1; this.fx.push({ k: 'die', e, x: e.x, y: e.y, t: 0, T: .5 }); this.gem(e.x, e.y, e.xp || 1); } this.zones = this.zones.filter(z => !z.foe); this.coins(b.x, b.y, 22); this.on.bossDown?.(b.k);
@@ -147,17 +175,21 @@ export class Game {
 
   /* ---------- 升級 ---------- */
   gainXp(v) { const r = this.run; r.xp += v * this.m.xp; while (r.xp >= needXp(r.lv)) { r.xp -= needXp(r.lv); r.lv++; r.picks++; this.pw = burst(r.lv, this.m.react); } }
-  // 三選一：條件齊了的神兵一定會出現
+  // 三選一：條件齊了的神兵一定會出現。同一套的兵器比較容易出現
   offer(n = 3) {
     const r = this.run, R = this.rng, A = Object.keys(r.arms), T = Object.keys(r.arts), pool = [], out = [], ban = new Set(r.out); const ev = A.filter(k => r.arms[k] === MAXLV && r.arts[ARMS[k].need]); if (ev.length) out.push({ t: 'evo', id: R.pick(ev) });
-    for (const k of A) if (r.arms[k] < MAXLV) pool.push([{ t: 'arm', id: k, lv: r.arms[k] + 1 }, 1.3]); for (const k of T) if (r.arts[k] < MAXLV) pool.push([{ t: 'art', id: k, lv: r.arts[k] + 1 }, .85]);
-    if (A.length < SLOTS) for (const k of ARM_IDS) if (!r.arms[k] && !ban.has(k)) { const pal = A.some(a => BORN[ARMS[k].el] === ARMS[a].el || BORN[ARMS[a].el] === ARMS[k].el) || Object.values(DUOS).some(d => d.a.includes(k) && d.a.some(x => r.arms[x])); pool.push([{ t: 'arm', id: k, lv: 1 }, (A.length < 3 ? .62 : .4) * (pal ? 1.25 : .8)]); }
-    if (T.length < SLOTS) for (const k of ART_IDS) if (!r.arts[k] && !ban.has(k)) pool.push([{ t: 'art', id: k, lv: 1 }, A.some(a => ARMS[a].need === k) ? .62 : .26]);
-    const fresh = A.length < 3 && r.lv >= 2; if (fresh && !out.length) { const c = pool.filter(q => q[0].t === 'arm' && q[0].lv === 1); if (c.length) { const q = R.pick(c); out.push(q[0]); pool.splice(pool.indexOf(q), 1); } }
+    for (const k of A) if (r.arms[k] < MAXLV) pool.push([{ t: 'arm', id: k, lv: r.arms[k] + 1 }, 1.35]); for (const k of T) if (r.arts[k] < MAXLV) pool.push([{ t: 'art', id: k, lv: r.arts[k] + 1 }, .85]);
+    if (A.length < SLOTS) for (const k of ARM_IDS) if (!r.arms[k] && !ban.has(k)) { const c = this.sets[SETOF[k]] || 0, pal = A.some(a => reactOf(ARMS[a].el, ARMS[k].el)) || Object.values(DUOS).some(d => d.a.includes(k) && d.a.some(x => r.arms[x])); pool.push([{ t: 'arm', id: k, lv: 1 }, (A.length < 3 ? .32 : .2) * (c > 1 ? 4 : c ? 2.6 : pal ? 1 : .7)]); }
+    if (T.length < ASLOTS) for (const k of ART_IDS) if (!r.arts[k] && !ban.has(k)) pool.push([{ t: 'art', id: k, lv: 1 }, A.some(a => ARMS[a].need === k) ? .62 : .24]);
+    const fresh = A.length < 3 && r.lv >= 2; if (fresh && !out.length) { const c = pool.filter(q => q[0].t === 'arm' && q[0].lv === 1); if (c.length) { let s = 0; for (const q of c) s += q[1]; let x = R.f() * s, i = 0; while (i < c.length - 1 && (x -= c[i][1]) > 0) i++; out.push(c[i][0]); pool.splice(pool.indexOf(c[i]), 1); } }
     while (out.length < n && pool.length) { let s = 0; for (const q of pool) s += q[1]; let x = R.f() * s, i = 0; while (i < pool.length - 1 && (x -= pool[i][1]) > 0) i++; out.push(pool.splice(i, 1)[0][0]); }
     const fill = [{ t: 'heal', v: 30 }, { t: 'coin', v: 20 }, { t: 'heal', v: 30 }]; while (out.length < n) out.push(fill[out.length % 2]); return R.shuffle(out);
   }
-  take(o) { const r = this.run; if (o.t === 'arm') r.arms[o.id] = o.lv; else if (o.t === 'art') r.arts[o.id] = o.lv; else if (o.t === 'evo') { r.arms[o.id] = MAXLV + 1; this.R.flash([1, .94, .7], .5, 3); } else if (o.t === 'heal') this.heal(o.v); else if (o.t === 'coin') r.coin += o.v; this.recalc(); if (o.t === 'art' && o.id === 'biao') this.heal(0, 1); this.p.inv = Math.max(this.p.inv, .8); return o; }
+  // 第三級的兵器要帶著 br（'a' 或 'b'）：選定的流派會一路影響到神兵
+  take(o) {
+    const r = this.run, was = { ...this.sets }; if (o.t === 'arm') { r.arms[o.id] = o.lv; if (o.lv >= BRLV) r.br[o.id] ||= o.br || 'a'; } else if (o.t === 'art') r.arts[o.id] = o.lv; else if (o.t === 'evo') { r.arms[o.id] = MAXLV + 1; r.br[o.id] ||= 'a'; this.R.flash([1, .94, .7], .5, 3); } else if (o.t === 'heal') this.heal(o.v); else if (o.t === 'coin') r.coin += o.v; this.recalc(); this.p.inv = Math.max(this.p.inv, .8);
+    for (const k in this.sets) if (this.sets[k] > 1 && this.sets[k] !== (was[k] || 0)) this.on.set?.(k, this.sets[k]); return o;
+  }
 
   /* ---------- 每一步 ---------- */
   dashGo(to) { const p = this.p; if (p.dcd > 0 || p.dash > 0 || this.mode === 'over') return false; const I = this.in, l = hyp(I.mx, I.my), a = to ?? (l > .15 ? Math.atan2(I.my, I.mx) : p.go ?? p.aim + Math.PI); p.dash = .2; p.dx = Math.cos(a); p.dy = Math.sin(a); p.da = a; p.inv = Math.max(p.inv, .32); p.dcd = HERO.dashCd * this.m.dash; this.A.dash(); this.fx.push({ k: 'dash', x: p.x, y: p.y, a, t: 0, T: .4 }); this.R.push(p.x, p.y, 60, p.dx * 420, p.dy * 420); return true; }
@@ -171,8 +203,8 @@ export class Game {
     }
     for (let i = this.tasks.length - 1; i >= 0; i--) { const k = this.tasks[i]; if ((k.t -= dt) <= 0) { this.tasks.splice(i, 1); k.fn(); } }
     if (this.mode === 'wave' && !this.train) this.director(dt); if (this.S.cycle && this.mode === 'wave') { this.nightT -= dt; if (this.nightT <= 0) this.dusk(!this.night); }
-    if (this.mode === 'wave' || this.mode === 'boss') for (const id in this.run.arms) { const w = this.w[id], s = this.s[id], T = TICK[id]; if (T) T(this, w, s, dt); const F = FIRE[id]; if (F) { w.cd -= dt * (w.fast || 1) * (this.bf.wine > 0 ? ITEMS.wine.fast : 1); if (w.cd <= 0) { if (this.foes.length || this.train) { w.cd += s.cd; if (w.cd < 0) w.cd = 0; F(this, w, s); w.fl = .18; } else w.cd = 0; } } if (w.fl > 0) w.fl -= dt; }
-    shotStep(this, dt); this.zoneStep(dt); this.teleStep(dt); waves(this, dt);
+    if (this.mode === 'wave' || this.mode === 'boss') for (const id in this.run.arms) { const w = this.w[id], s = this.s[id], T = TICK[id]; if (T) T(this, w, s, dt); const F = FIRE[id]; if (F) { w.cd -= dt * (w.fast || 1) * (this.bf.wine > 0 ? ITEMS.wine.fast : 1) * this.hurry(id); if (w.cd <= 0) { if (this.foes.length || this.train) { w.cd += s.cd; if (w.cd < 0) w.cd = 0; F(this, w, s); w.fl = .18; if (this.sets.sijue > 1 && SETOF[id] === 'sijue') for (const k of SETS.sijue.a) if (k !== id && this.w[k] && this.run.arms[k]) this.w[k].cd -= .12; } else w.cd = 0; } } if (w.fl > 0) w.fl -= dt; }
+    if (this.phan > 0) this.phan -= dt; setStep(this, dt); shotStep(this, dt); this.zoneStep(dt); this.teleStep(dt); waves(this, dt);
     // 敵人
     for (const e of this.foes) if (!e.dead) { this.status(e, dt); if (e.dead) continue; const lag = this.bf.seal > 0 ? .5 : 1; if (e.part) e.step?.(this, e, dt * lag); else if (e.boss) BOSS[e.k].step(this, e, dt * lag); else foeStep(this, e, dt); }
     this.foes = this.foes.filter(e => !e.dead); this.ballStep(dt); this.gemStep(dt); this.itemStep(dt); for (const a of [this.fx, this.nums]) for (let i = a.length - 1; i >= 0; i--) if ((a[i].t += dt) >= a[i].T) a.splice(i, 1); for (const n of this.nums) { if (n.pop > 0) n.pop -= dt; }
@@ -180,6 +212,7 @@ export class Game {
     // 鏡頭
     const S = this.S, mg = 46, L = 20, tx = p.x + Math.cos(p.aim) * L, ty = p.y + Math.sin(p.aim) * L; this.cam.x = damp(this.cam.x, S.w + mg * 2 < this.vw ? S.w / 2 : clamp(tx, this.vw / 2 - mg, S.w - this.vw / 2 + mg), 5, dt); this.cam.y = damp(this.cam.y, S.h + mg * 2 < this.vh ? S.h / 2 : clamp(ty, this.vh / 2 - mg - 30, S.h - this.vh / 2 + mg), 5, dt);
   }
+  hurry(id) { const k = SETOF[id]; return (k === 'santai' && this.phan > 0 ? 3 : 1) * (this.haste[k] > this.t ? 1.6 : 1); }
   dusk(on) { this.night = on ? 1 : 0; this.nightT = this.S.cycle || 20; const b = this.boss || this.p; this.R.night(on, b.x, b.y); this.A.dusk(on); this.on.dusk?.(on); }
   aim(dt, mx, my, l) {
     const p = this.p, I = this.in; let want = p.aim, k = 9; if (I.aim != null) { want = I.aim; k = 24; p.tgt = null; } else if (this.aimMode === 'move') { if (l > .15) want = Math.atan2(my, mx); k = 14; }
@@ -187,18 +220,21 @@ export class Game {
     p.aim += clamp(angDiff(p.aim, want), -k * dt, k * dt); if (p.aim > Math.PI) p.aim -= TAU; if (p.aim < -Math.PI) p.aim += TAU;
   }
   status(e, dt) {
-    e.t += dt; if (e.rise > 0) e.rise -= dt; if (e.fl > 0) e.fl -= dt; if (e.slowT > 0) e.slowT -= dt; if (e.vuln > 0) e.vuln -= dt; if (e.imm > 0) e.imm -= dt; if (e.root > 0) e.root -= dt; if (e.tag > 0) e.tag -= dt; if (e.ice > 0) e.ice -= dt; if (e.markT > 0 && (e.markT -= dt) <= 0) e.mark = -1; if (e.buff > 0) e.buff -= dt; if (e.affix === 'yu' && e.hp < e.mhp) e.hp = Math.min(e.mhp, e.hp + e.mhp * .02 * dt);
+    e.t += dt; if (e.rise > 0) e.rise -= dt; if (e.fl > 0) e.fl -= dt; if (e.hb > 0) e.hb -= dt; if (e.slowT > 0) e.slowT -= dt; if (e.vuln > 0) e.vuln -= dt; if (e.imm > 0) e.imm -= dt; if (e.root > 0) e.root -= dt; if (e.tag > 0) e.tag -= dt; if (e.ice > 0) e.ice -= dt; if (e.markT > 0 && (e.markT -= dt) <= 0) e.mark = -1; if (e.buff > 0) e.buff -= dt; if (e.lift > 0) e.lift -= dt; if (e.sink > 0) e.sink -= dt; if (e.bind > 0) e.bind -= dt; if (e.tug) { const q = e.tug, k = Math.min(1, dt / Math.max(q.t, dt)); e.x += (q.x + (e.sd - .5) * 30 - e.x) * k * .9; e.y += (q.y + (e.sd * 7 % 1 - .5) * 30 - e.y) * k * .9; if ((q.t -= dt) <= 0) e.tug = null; } if (e.affix === 'yu' && e.hp < e.mhp) e.hp = Math.min(e.mhp, e.hp + e.mhp * .02 * dt);
     if (e.burn) { const b = e.burn; b.acc += dt; if (b.acc >= .5) { b.acc -= .5; b.n--; this.hit(e, b.d, b.src, { el: HUO, tick: 1, soft: 1, nocrit: 1 }); } if (b.n <= 0) e.burn = null; }
+    if (e.poi) { const b = e.poi; b.acc += dt; if (b.acc >= .5) { b.acc -= .5; this.hit(e, b.d * b.st, b.src, { el: DU, tick: 1, soft: 1, nocrit: 1 }); } if ((b.t -= dt) <= 0) e.poi = null; }
+    if (e.rot) { const b = e.rot; b.acc += dt; if (b.acc >= .4) { b.acc -= .4; b.n--; this.hit(e, b.d, 'po', { el: DU, tick: 1, mark: 0, nocrit: 1 }); } if (b.n <= 0) e.rot = null; }
   }
   zoneStep(dt) {
     const p = this.p; for (const z of this.zones) {
-      z.t += dt; if (z.t < (z.wait || 0)) continue; z.acc += dt; if (z.foe) { if (hyp(p.x - z.x, p.y - z.y) < z.r + 4 && z.t < z.dur - .15) { if (z.slow) p.slow = .2; if (z.acc >= z.tick) { if (this.hurt(z.dmg, null, null, z.by)) z.acc = 0; } } continue; }
+      z.t += dt; if (z.t < (z.wait || 0)) continue; z.acc += dt; if (z.foe) { if (z.chase) { const a = Math.atan2(p.y - z.y, p.x - z.x); z.x += Math.cos(a) * z.chase * dt; z.y += Math.sin(a) * z.chase * dt; } if (hyp(p.x - z.x, p.y - z.y) < z.r + 4 && z.t < z.dur - .15) { if (z.slow) p.slow = .2; if (z.acc >= z.tick) { if (this.hurt(z.dmg, null, null, z.by)) z.acc = 0; } } continue; }
       if (z.P) { this.trackStep(z, dt); continue; }
-      if (z.pull) this.near(z.x, z.y, z.r * 1.15, (e, dx, dy) => { if (!e.boss) { const d = hyp(dx, dy) || 1; e.x -= dx / d * 56 * dt; e.y -= dy / d * 56 * dt; } });
-      if (z.acc >= z.tick) { z.acc -= z.tick; this.near(z.x, z.y, z.r, e => { if (z.slow) this.slow(e, z.slow, z.tick + .15); this.hit(e, z.dmg, z.src, { el: z.el, tick: 1, mark: z.mark }); }); }
+      if (z.clear) this.shearIn(z.x, z.y, z.r); if (z.vx) { z.x += z.vx * dt; z.y += z.vy * dt; } if (z.pull) this.near(z.x, z.y, z.r * 1.15, (e, dx, dy) => { if (!e.boss && !e.noKb) { const d = hyp(dx, dy) || 1, v = Math.min(d / dt, z.pull > 1 ? z.pull : 56) * dt; e.x -= dx / d * v; e.y -= dy / d * v; } });
+      if (z.acc >= z.tick) { z.acc -= z.tick; let n = 0; this.near(z.x, z.y, z.r, e => { if (z.slow) this.slow(e, z.slow, z.tick + .15); if (z.sink) e.sink = z.tick + .1; if (z.dmg) this.hit(e, z.dmg, z.src, { el: z.el, tick: 1, mark: z.mark, soft: z.soft }); z.on?.(e); n++; }); if (n && z.sip) this.heal(z.sip * z.tick, 1); }
       // 洗墨硯：漣漪與墨龍
-      if (z.rip && (z.rt = (z.rt || 0) + dt) >= 1.2 && z.t < z.dur - .2) { z.rt -= 1.2; this.fx.push({ k: 'ripple', x: z.x, y: z.y, r0: z.r * .5, r: z.r * 1.6, t: 0, T: .55, sd: this.rng.f() }); this.R.push(z.x, z.y, z.r * 1.6, 0, 0, 200); this.near(z.x, z.y, z.r * 1.6, e => this.hit(e, z.rip, z.src, { el: z.el, kb: 40, ox: z.x, oy: z.y })); }
-      if (z.end && !z.fin && z.t > z.dur - .5) { z.fin = 1; const { x, y, r, end, src, el } = z; this.fx.push({ k: 'inkdragon', x, y, r, t: 0, T: 1.05, sd: this.rng.f() }); this.A.roar2(); this.later(.24, () => { this.R.shake(8); this.R.shock(x, y, 1.3); blast(this, x, y, r * 1.5, end, src, el, { kb: 240, stun: .4, spk: .7, T: .7 }); }); }
+      if (z.rip && (z.rt = (z.rt || 0) + dt) >= z.ri && z.t < z.dur - .2) { z.rt -= z.ri; this.fx.push({ k: 'ripple', x: z.x, y: z.y, r0: z.r * .5, r: z.r * 1.6, t: 0, T: .55, sd: this.rng.f() }); this.R.push(z.x, z.y, z.r * 1.6, 0, 0, 200); this.near(z.x, z.y, z.r * 1.6, e => this.hit(e, z.rip, z.src, { el: z.el, kb: 40, ox: z.x, oy: z.y })); }
+      if (z.end && !z.fin && z.t > z.dur - .5) { z.fin = 1; const { x, y, r, end, src, el } = z; this.fx.push({ k: 'inkdragon', x, y, r, t: 0, T: 1.05, sd: this.rng.f() }); this.A.roar2(); this.later(.24, () => { this.R.shake(8); this.R.shock(x, y, 1.3); blast(this, x, y, r * 1.6, end, src, el, { kb: 240, stun: .4, spk: .7, T: .7 }); }); }
+      if (z.done && z.t >= z.dur) { z.done(z); z.done = null; }
     }
     this.zones = this.zones.filter(z => z.t < z.dur);
   }
@@ -210,7 +246,8 @@ export class Game {
   // 敵人的預警：紅色區域填滿的瞬間才會出手
   teleStep(dt) { for (let i = this.tele.length - 1; i >= 0; i--) { const q = this.tele[i]; q.t += dt; if (q.who?.dead || (q.who?.stun > 0 && !q.who.boss)) { this.tele.splice(i, 1); continue; } if (q.who && q.stick) { q.x = q.who.x; q.y = q.who.y; } if (q.t >= q.T) { this.tele.splice(i, 1); q.fn?.(q); } } }
   inTele(q) { const p = this.p, dx = p.x - q.x, dy = p.y - q.y, d = hyp(dx, dy); if (q.k === 'circ') return d < q.r + 4; if (q.k === 'cone') return d < q.r1 + 5 && d > (q.r0 || 0) - 5 && Math.abs(angDiff(q.a, Math.atan2(dy, dx))) < q.H + .06; const c = Math.cos(q.a), s = Math.sin(q.a), u = dx * c + dy * s, v = Math.abs(-dx * s + dy * c); return u > -5 && u < q.len + 5 && v < q.hw + 5; }
-  ball(x, y, a, spd, dmg, o = {}) { this.balls.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: o.r || 5, dmg, t: 0, life: o.life || 5, by: o.by, ...o }); }
+  // 首領的敵彈每三枚就有一枚是重彈：大一圈、帶著環，只有紙傘、清心鈴和輕功擋得住
+  ball(x, y, a, spd, dmg, o = {}) { const hv = BOSSES[o.by] && !o.hard && !o.axe && (this.hvc = ((this.hvc || 0) + 1) % 3) === 0; this.balls.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, dmg, t: 0, life: o.life || 5, by: o.by, ...o, r: (o.r || 5) * (hv ? 1.35 : 1), heavy: hv ? 1 : 0 }); }
   // 一輪要放幾枚：跟著設定裡的「敵彈數量」增減
   nb(n) { return Math.max(1, Math.round(n * this.bd)); }
   // 小怪能不能出手：場上的敵彈有上限，而且不會好幾隻同時開火
@@ -219,20 +256,21 @@ export class Game {
   ballStep(dt) {
     const p = this.p, py = p.y - 6, bell = this.bf.bell > 0 ? ITEMS.bell.r : 0, hold = this.bf.seal > 0, k = dt * this.bv; let n = 0;
     for (const b of this.balls) {
-      if (b.gone) continue; const d0 = hyp(b.x - p.x, b.y - py); if (bell && d0 < bell && this.shear(b)) { n++; continue; } if (p.dash > 0 && d0 < 28 && this.shear(b)) { n++; continue; } if (hold && !b.hard) continue;
+      if (b.gone) continue; const d0 = hyp(b.x - p.x, b.y - py); if (bell && d0 < bell && this.shear(b, 1)) { n++; continue; } if (p.dash > 0 && d0 < 28 && this.shear(b, 1)) { n++; continue; } if (hold && !b.hard) continue;
       b.t += k; if (b.home && b.t < b.home) { const a = Math.atan2(p.y - b.y, p.x - b.x), v = hyp(b.vx, b.vy), c = Math.atan2(b.vy, b.vx), n = c + clamp(angDiff(c, a), -1.9 * k, 1.9 * k); b.vx = Math.cos(n) * v; b.vy = Math.sin(n) * v; } if (b.wait > 0) { b.wait -= k; continue; } b.x += b.vx * k; b.y += b.vy * k;
       if (hyp(b.x - p.x, b.y - py) < (b.tide ? b.r + 7 : b.r * .8 + HERO.hb) && this.hurt(b.dmg, null, null, b.by)) { b.gone = 1; if (b.slow) p.slow = 1.2; } if (this.inside(b.x, b.y, -30).out) b.gone = 1;
       // 竹子擋得住敵彈
-      if (!b.gone && !b.hard) for (const q of this.bams) if (q.t < q.dur && Math.abs(b.x - q.x) < 9 + b.r && Math.abs(b.y - q.y + 14) < 24) { if (this.shear(b)) n++; break; }
+      if (!b.gone && !b.hard && !b.heavy) for (const q of this.bams) if (q.t < q.dur && q.cut > 0 && Math.abs(b.x - q.x) < 9 + b.r && Math.abs(b.y - q.y + 14) < 24) { if (this.shear(b)) { n++; if (--q.cut <= 0) q.t = Math.max(q.t, q.dur - .25); } break; }
     }
     if (n) this.sheared(n); this.balls = this.balls.filter(b => !b.gone && b.t < b.life);
   }
   // 斬落一枚敵彈：碎成墨花，每三枚有一枚化成墨滴飛回身上。hard 是斬不掉的（刑天的斧）
-  shear(b) { if (b.gone || b.hard) return 0; b.gone = 1; this.run.cut = (this.run.cut || 0) + 1; this.fx.push({ k: 'shred', x: b.x, y: b.y, a: Math.atan2(b.vy, b.vx), t: 0, T: .32, sd: this.rng.f() }); if (++this.cutC % 3 === 0) this.gems.push({ k: 'xp', x: b.x, y: b.y, vx: 0, vy: 0, t: .3, v: 1, mag: .01 }); return 1; }
+  shear(b, strong) { if (b.gone || b.hard || b.heavy && !strong) return 0; b.gone = 1; this.run.cut = (this.run.cut || 0) + 1; this.fx.push({ k: 'shred', x: b.x, y: b.y, a: Math.atan2(b.vy, b.vx), t: 0, T: .32, sd: this.rng.f() }); if (++this.cutC % 3 === 0) this.gems.push({ k: 'xp', x: b.x, y: b.y, vx: 0, vy: 0, t: .3, v: 1, mag: .01 }); return 1; }
   sheared(n) { this.A.cut(n); this.on.cut?.(n); if (n > 3) this.say(this.p.x, this.p.y - 58, '斬彈 ×' + n, [.14, .32, .52], 0); }
-  // 斬落一個範圍裡的敵彈；ok 用來判斷形狀，fn 對每一枚做事
-  shearIn(x, y, r, ok, fn) { let n = 0; for (const b of this.balls) if (!b.gone && !b.hard && hyp(b.x - x, b.y - y) < r + b.r && (!ok || ok(b)) && this.shear(b)) { n++; fn?.(b); } if (n) this.sheared(n); return n; }
-  shearBeam(x, y, a, len, w) { const c = Math.cos(a), s = Math.sin(a); return this.shearIn(x + c * len / 2, y + s * len / 2, len / 2 + w, b => { const dx = b.x - x, dy = b.y - y, u = dx * c + dy * s; return u > -8 && u < len + 8 && Math.abs(-dx * s + dy * c) < w + b.r; }); }
+  // 斬落一個範圍裡的敵彈。ok 用來判斷形狀，fn 對每一枚做事。
+  // bud 是這一招還剩幾枚可以斬（{ n: 2 }）；沒給 bud 的是紙傘和道具：不限數量，重彈也擋得下
+  shearIn(x, y, r, bud, ok, fn) { if (bud && bud.n <= 0) return 0; let n = 0; for (const b of this.balls) if (!b.gone && !b.hard && hyp(b.x - x, b.y - y) < r + b.r && (!ok || ok(b)) && this.shear(b, !bud)) { n++; fn?.(b); if (bud && --bud.n <= 0) break; } if (n) this.sheared(n); return n; }
+  shearBeam(x, y, a, len, w, bud) { const c = Math.cos(a), s = Math.sin(a); return this.shearIn(x + c * len / 2, y + s * len / 2, len / 2 + w, bud, b => { const dx = b.x - x, dy = b.y - y, u = dx * c + dy * s; return u > -8 && u < len + 8 && Math.abs(-dx * s + dy * c) < w + b.r; }); }
   // 自動輕功：再一下子就要被打中、而且輕功好了，就往空的那一側閃
   dodge() {
     const p = this.p; if (p.dcd > 0 || p.dash > 0 || p.inv > 0 || this.guard > 0 || this.bf.seal > 0 || (this.mode !== 'wave' && this.mode !== 'boss')) return; let a = null;
@@ -248,7 +286,7 @@ export class Game {
 
   /* ---------- 道具與墨罈 ---------- */
   // 抽一個道具：血少時多給仙桃；這一卷沒什麼敵彈時少給清心鈴；首領戰不太需要磁石
-  roll() { const u = this.p.hp / this.m.hp, B = this.mode === 'boss', L = ITEM_IDS.map(k => [k, ITEMS[k].w * (k === 'peach' ? u > .85 ? .3 : u < .4 ? 2.2 : 1 : k === 'bell' ? this.balls.length > 3 ? 1.4 : [1, 2, 5].includes(this.run.stage) || B ? 1 : .35 : k === 'lode' && B ? .15 : k === 'guard' && this.guard > 0 ? .3 : 1)]); let s = 0; for (const q of L) s += q[1]; let x = this.rng.f() * s; for (const q of L) if ((x -= q[1]) <= 0) return q[0]; return 'peach'; }
+  roll() { const u = this.p.hp / this.m.hp, B = this.mode === 'boss', L = ITEM_IDS.map(k => [k, ITEMS[k].w * (k === 'peach' ? u > .85 ? .3 : u < .4 ? 2.2 : 1 : k === 'bell' ? this.balls.length > 3 ? 1.4 : this.S.balls > 8 || B ? 1 : .35 : k === 'lode' && B ? .15 : k === 'guard' && this.guard > 0 ? .3 : 1)]); let s = 0; for (const q of L) s += q[1]; let x = this.rng.f() * s; for (const q of L) if ((x -= q[1]) <= 0) return q[0]; return 'peach'; }
   drop(id, x, y) { const L = this.gems.filter(g => g.k === 'item'); if (L.length > 9) L[0].gone = 1; const a = this.rng.r(0, TAU), w = this.inside(x, y, 24); this.gems.push({ k: 'item', id, x: w.x, y: w.y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, t: 0, v: 0 }); }
   putJar() {
     const p = this.p, S = this.S, B = this.mode === 'boss'; for (let i = 0; i < 16; i++) { const a = this.rng.r(0, TAU), d = B ? this.rng.r(130, 260) : this.rng.r(190, 420), x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d; if (this.inside(x, y, 44).out || this.rocks.some(o => o.r && hyp(o.x - x, o.y - y) < o.r + 26) || this.jars.some(j => !j.dead && hyp(j.x - x, j.y - y) < 130)) continue; this.jars.push({ jar: 1, noKb: 1, m: 9, x, y, r: 15, t: 0, sd: this.rng.f() }); return; }
@@ -260,7 +298,7 @@ export class Game {
     if (id === 'lode') { for (const g of this.gems) if (g.k === 'xp' || g.k === 'coin') g.mag ||= .01; this.R.push(p.x, p.y, 260, 0, 0, -320); }
     else if (id === 'seal') { for (const e of this.foes) if (!e.boss && !e.dead) e.stun = e.tag = I.dur; this.fx.push({ k: 'hush', x: p.x, y: p.y, r: 460, t: 0, T: .7 }); }
     else if (id === 'bomb') { const x = p.x, y = p.y; this.fx.push({ k: 'quake', x, y, r: I.r, t: 0, T: .9, sd: this.rng.f() }); this.R.flash([1, .82, .5], .4, 5); this.R.shake(13); this.R.shock(x, y, 2); this.R.push(x, y, 300, 0, 0, 640); for (let i = 0; i < 8; i++) this.R.ink(x + Math.cos(i * .785) * 150, y + Math.sin(i * .785) * 150, 60, .6, EL[HUO].c); this.shearIn(x, y, I.r); this.near(x, y, I.r, e => this.hit(e, this.pw * I.k, 'item', { nocrit: 1, kb: 320, mark: 0, ox: x, oy: y })); this.hs = .08; }
-    else if (id === 'bell') { let n = 0; for (const b of this.balls) if (this.view(b.x, b.y, 30)) n += this.shear(b); if (n) this.sheared(n); this.fx.push({ k: 'hush', x: p.x, y: p.y, r: 420, t: 0, T: .7, bell: 1 }); }
+    else if (id === 'bell') { let n = 0; for (const b of this.balls) if (this.view(b.x, b.y, 30)) n += this.shear(b, 1); if (n) this.sheared(n); this.fx.push({ k: 'hush', x: p.x, y: p.y, r: 420, t: 0, T: .7, bell: 1 }); }
     else if (id === 'doll') { const a = p.aim + Math.PI, w = this.inside(p.x + Math.cos(a) * 40, p.y + Math.sin(a) * 40, 20); this.doll = { x: w.x, y: w.y, vx: 0, vy: 0, t: 0, T: I.dur, sd: this.rng.f() }; }
     this.on.item?.(id);
   }

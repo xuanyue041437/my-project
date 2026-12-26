@@ -7,15 +7,17 @@ const K = 'pomo.v1', G = 'pomo.scroll.v1', OLD = { lu: 'lun', teng: 'yuan' };
 export const SET = { m: .7, s: .9, stick: 'fix', ss: 1, so: .8, sens: 1, sp: null, dp: null, ds: 1, tap: true, aim: 'auto', aim2: true, vib: 2, viba: true, ui: true, nums: 2, ns: 1, stop: true, shake: 1, flash: true, low: true, q: 'auto', cam: 'std', fxa: 1, bc: 0, dot: true, ptr: true, bd: 1, bv: 1, ad: false };
 // 舊版的設定：震動原本是開關，「減少閃光與震動畫面」拆成兩項
 const fixSet = s => { if (!s) return {}; s = { ...s }; if (typeof s.vib === 'boolean') s.vib = s.vib ? 2 : 0; if (s.calm) { s.shake = .2; s.flash = false; } delete s.calm; return s; };
-const base = () => ({ v: 1, at: 0, ink: 0, ups: { bi: 0, mo: 0, zhi: 0, yan: 0 }, run: null, mid: null, diff: 'nong', first: 'jian', met: {}, beat: {}, evo: {}, eyes: null, best: { stage: 0, loop: 0 }, st: { runs: 0, wins: 0, kills: 0, time: 0 }, tut: 0, set: { ...SET } });
+const base = () => ({ v: 1, at: 0, ink: 0, ups: { bi: 0, mo: 0, zhi: 0, yan: 0 }, run: null, mid: null, diff: 'nong', first: 'jian', met: {}, beat: {}, evo: {}, eyes: null, seen: {}, last: [], best: { stage: 0, loop: 0 }, st: { runs: 0, wins: 0, kills: 0, time: 0 }, tut: 0, set: { ...SET } });
 const get = (k, d) => { try { const s = localStorage.getItem(k); return s ? JSON.parse(s) : d; } catch { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
-// 舊版的兩件光環已經改成迴旋兵器，存檔裡的也一起換掉
-const fixRun = r => { if (!r?.arms) return r; for (const k in OLD) { if (r.arms[k]) { const n = OLD[k]; r.arms[n] = Math.max(r.arms[n] || 0, r.arms[k]); delete r.arms[k]; } if (r.by?.[k]) { r.by[OLD[k]] = (r.by[OLD[k]] || 0) + r.by[k]; delete r.by[k]; } if (r.first === k) r.first = OLD[k]; } return r; };
+// 舊版的兩件光環已經改成迴旋兵器，存檔裡的也一起換掉。再早一點的存檔只有六卷、兵器也沒有流派，這裡一起補上
+const OLD6 = ['qingqiu', 'zhange', 'liubo', 'changyang', 'gonggong', 'zhongshan'];
+const fixPic = p => { if (p && !p.sid) { p.sid = OLD6[p.stage] || 'qingqiu'; if (p.stage === 5) p.stage = 6; } return p; };
+const fixRun = r => { if (!r?.arms || r.v > 1) return r; r.v = 2; r.br = {}; r.path = OLD6.slice(0, 5); if (r.stage >= 5) { r.stage = 6; r.path[6] = 'zhongshan'; } for (const k in r.arms) if (r.arms[k] > 2) r.br[OLD[k] || k] = 'a'; for (const k in OLD) { if (r.arms[k]) { const n = OLD[k]; r.arms[n] = Math.max(r.arms[n] || 0, r.arms[k]); delete r.arms[k]; } if (r.by?.[k]) { r.by[OLD[k]] = (r.by[OLD[k]] || 0) + r.by[k]; delete r.by[k]; } if (r.first === k) r.first = OLD[k]; } return r; };
 const fill = s => { const b = base(), d = { ...b, ...s }; if (s?.set) s = { ...s, set: fixSet(s.set) }; for (const k of ['ups', 'best', 'st', 'set']) d[k] = { ...b[k], ...(s?.[k] || {}) }; d.run = fixRun(d.run); if (d.mid) d.mid.run = fixRun(d.mid.run); return d; };
 export const store = {
   d: base(), scroll: [], ref: null, late: null, busy: 0, dirty: 0, timer: 0,
-  load(hot) { this.d = fill(get(K, null) || hot || {}); this.boot = this.d.at || 0; this.scroll = get(G, []); if (!Array.isArray(this.scroll)) this.scroll = []; },
+  load(hot) { this.d = fill(get(K, null) || hot || {}); this.boot = this.d.at || 0; this.scroll = get(G, []); if (!Array.isArray(this.scroll)) this.scroll = []; this.scroll.forEach(fixPic); },
   save(now) { this.d.at = Date.now(); put(K, this.d); if (!this.ref) return; this.dirty = 1; if (now) { this.push(); return; } if (!this.timer) this.timer = setTimeout(() => { this.timer = 0; this.push(); }, 6000); },
   // 一次只寫一份，寫的時候又有新的變化，就等寫完再補
   async push() { if (!this.ref || this.busy || !this.dirty) return; this.busy = 1; this.dirty = 0; try { await this.ref.set({ at: this.d.at, s: JSON.stringify(this.d) }); } catch { /* 沒同步到也沒關係，下次再試 */ } this.busy = 0; if (this.dirty && !this.timer) this.timer = setTimeout(() => { this.timer = 0; this.push(); }, 6000); },
@@ -29,7 +31,7 @@ export const store = {
   // 頁面放著沒關、又在別台玩過：回到標題畫面時再看一次，別台比較新就換過來
   async refresh(can) { if (!this.ref || this.busy || this.dirty) return false; try { const s = await this.ref.get(), c = s.exists && !s.metadata?.fromCache ? s.data() : null; if (!c?.s || c.at <= this.d.at || !can()) return false; this.d = fill({ ...JSON.parse(c.s), set: this.d.set }); this.boot = this.d.at; put(K, this.d); return true; } catch { return false; } },
   // 雲端的進度太晚才到、這裡已經開始玩了：永久加成與紀錄取兩邊比較好的，進行中的一局以這裡為準
-  merge() { const L = this.late, d = this.d; if (!L) return; this.late = null; for (const k in L.ups) d.ups[k] = Math.max(d.ups[k] || 0, L.ups[k]); d.ink = Math.max(d.ink, L.ink); for (const k of ['st', 'best']) for (const q in L[k]) d[k][q] = Math.max(d[k][q] || 0, L[k][q]); d.eyes ||= L.eyes; if (!d.run) { d.run = L.run; d.mid = L.mid; } this.save(); },
+  merge() { const L = this.late, d = this.d; if (!L) return; this.late = null; for (const k in L.ups) d.ups[k] = Math.max(d.ups[k] || 0, L.ups[k]); d.ink = Math.max(d.ink, L.ink); for (const k of ['st', 'best']) for (const q in L[k]) d[k][q] = Math.max(d[k][q] || 0, L[k][q]); d.eyes ||= L.eyes; Object.assign(d.seen, L.seen); if (!d.run) { d.run = L.run; d.mid = L.mid; } this.save(); },
   addPic(p) { this.scroll.unshift(p); const size = () => this.scroll.reduce((n, q) => n + (q.img?.length || 0), 0); while (this.scroll.length > 24 || (this.scroll.length > 6 && size() > 2e6)) this.scroll.pop(); while (this.scroll.length && !put(G, this.scroll)) this.scroll.pop(); },
   wipe() { this.d = base(); this.scroll = []; try { localStorage.removeItem(K); localStorage.removeItem(G); } catch { /* 無法使用儲存空間 */ } this.save(1); },
 };

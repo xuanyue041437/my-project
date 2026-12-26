@@ -6,7 +6,7 @@ https://xuanyue041437.github.io/my-project/pomo/
 ## 這個資料夾裡有什麼
 
 - `index.html`、`pomo.*.js`、`sw.js`、`manifest.webmanifest`：打包好的遊戲，網站讀的就是這些檔案，不要直接改。
-- `source/`：原始碼。所有數值都在 `source/js/data.js`。
+- `source/`：原始碼。兵器、流派與合招的數值在 `source/js/arsenal.js`，破墨在 `elements.js`，妖獸、關卡、首領與道具在 `data.js`。
 - `fonts/`：只保留用到的字。改了遊戲裡的文字，沒收進來的字會改用手機內建的字型顯示。
 - `icons/`、`thumb.jpg`：主畫面圖示與分享連結時的預覽圖。
 
