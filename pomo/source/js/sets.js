@@ -1,6 +1,6 @@
-// 二十七套合招的大招，以及「打倒敵人時」會觸發的效果。傷害都用「破墨威力」計算
+// 二十六套合招的大招，以及「打倒敵人時」會觸發的效果。傷害都用「破墨威力」計算
 import { hyp, TAU, angDiff, clamp, lerp } from './util.js';
-import { SETS, SETSOF, EL, JIN, MU, SHUI, HUO, TU, LEI, FENG, YIN, YANG, DU } from './data.js';
+import { SETS, SETSOF, SETK, EL, JIN, MU, SHUI, HUO, TU, LEI, FENG, YIN, YANG, DU } from './data.js';
 import { fx, blast, strike, spirit, some, alive, nearest, through, INK } from './kit.js';
 import { bamboo } from './arms.js';
 import { hatch } from './arms2.js';
@@ -17,7 +17,6 @@ export const MOVE = {
   nezha(g, P, full) { g.phan = full ? 6 : 4; g.A.item('wine'); g.R.shock(g.p.x, g.p.y, .8); },
   wolong(g, P) { const q = spot(g, 280, 160); put(g, { k: 'zhentu', x: q.x, y: q.y, r: 170, dur: 4, life: 4.4, acc: 0, dmg: P * 1.3, src: 'wolong' }); g.A.stone(1); g.A.gust(.6); g.R.shake(4); },
   tiangong(g, P) { const p = g.p, a = p.aim; for (let i = -1; i <= 1; i++) put(g, { k: 'cart', x: p.x - sin(a) * i * 50 - cos(a) * 20, y: p.y + cos(a) * i * 50 - sin(a) * 20, a, v: 215, t: -Math.abs(i) * .1, life: 2.2, acc: i * .05, dmg: P * 6, P, r: 25, hs: new Set(), src: 'tiangong' }); g.A.wheel(2); },
-  wudu(g, P) { const L = seen(g, 40).filter(e => (e.host || e).poi).slice(0, 34); L.forEach((e, i) => g.later(i * .018, () => { const { x, y } = e; fx(g, 'venomb', { x, y, r: 48, T: .5 }); blast(g, x, y, 48, P * 3.4, 'wudu', DU, { lite: 1, nocrit: 1, snd: i % 4 ? 0 : 'popm', kb: 80, spk: .8 }); })); g.R.shake(6); },
   sheri(g, P) { const p = g.p, U = []; for (let i = 0; i < 9; i++) g.later(i * .17, () => { const q = spot(g, 360, 70, U.slice(-4)); U.push(q); g.A.bow(1); fx(g, 'shotln', { x: p.x, y: p.y - 8, x1: q.x + 30, y1: g.cam.y - g.vh * .42, T: .3 }); put(g, { k: 'lumen', c: 0, x: q.x, y: q.y, T: .46, life: 3, r: 78, dmg: P * 3, src: 'sheri' }); }); },
   zhulin(g, P) {
     const p = g.p, a = p.aim, x0 = p.x, y0 = p.y, s = { r: 34, dur: 1.3, dmg: P * 3.2, pop: 0, br: 0 }; for (let q = 0; q < 3; q++) for (let i = 0; i < 6; i++) g.later(.03 * i + q * .02, () => { const b = a + (q - 1) * .36, d = 56 + i * 46; bamboo(g, x0 + cos(b) * d, y0 + sin(b) * d, s, i, 'zhulin'); }); g.R.shake(3);
@@ -46,7 +45,7 @@ export const setCd = (g, k) => (SETS[k].t4 && g.sets[k] >= SETS[k].a.length ? SE
 export function setStep(g, dt) {
   if (g.bridge > 0) g.bridge -= dt; if (g.snowT > 0) g.snowT -= dt;
   if (g.link) { const L = g.link; L.t -= dt; L.acc += dt; if (L.acc >= .25) { L.acc -= .25; const d = Math.min(L.cap, L.pool * .05); L.pool = 0; if (d >= 1) { L.mute = 1; for (const e of seen(g, 30)) g.hit(e, d, 'wugu', { el: DU, tick: 1, nocrit: 1, mark: 0 }); L.mute = 0; } } if (L.t <= 0) g.link = null; }
-  if (g.mode === 'wave' || g.mode === 'boss') for (const k in g.sets) if (g.sets[k] >= 3) { const cd = setCd(g, k); g.set[k] = (g.set[k] ?? cd * .5) + dt; if (g.set[k] >= cd && !(g.setT > g.t) && (g.train || seen(g).length > 2 || g.boss) && (k !== 'wudu' || g.foes.some(e => e.poi))) { g.set[k] = 0; g.setT = g.t + 1.6; fx(g, 'setname', { ch: SETS[k].t3[0], x: g.p.x, y: g.p.y, T: 1.3 }); g.A.setmove?.(k); g.on.setmove?.(k); MOVE[k](g, g.pw * (g.m.setp || 1) * (SETS[k].pk || 1), !!SETS[k].t4 && g.sets[k] >= SETS[k].a.length); } }
+  if (g.mode === 'wave' || g.mode === 'boss') for (const k in g.sets) if (g.sets[k] >= 3) { const cd = setCd(g, k); g.set[k] = (g.set[k] ?? cd * .5) + dt; if (g.set[k] >= cd && !(g.setT > g.t) && (g.train || seen(g).length > 2 || g.boss)) { g.set[k] = 0; g.setT = g.t + 1.6; fx(g, 'setname', { ch: SETS[k].t3[0], x: g.p.x, y: g.p.y, T: 1.3 }); g.A.setmove?.(k); g.on.setmove?.(k); MOVE[k](g, g.pw * (g.m.setp || 1) * (SETS[k].pk || 1) * SETK * Math.max(1, g.m.dmg || 1), !!SETS[k].t4 && g.sets[k] >= SETS[k].a.length); } }
 }
 // 大招裡飛出去的東西
 export const STEPS = {
@@ -58,7 +57,7 @@ export const STEPS = {
   zhentu(g, q, dt) { if (q.t > q.dur) return; q.acc += dt; const hit = q.acc >= .5; if (hit) q.acc -= .5; g.near(q.x, q.y, q.r + 20, (e, dx, dy) => { const d = hyp(dx, dy) || 1; if (!e.boss && !e.noKb && d > q.r - 24 - e.r * .5) { const k = q.r - 24 - e.r * .5; e.x = q.x + dx / d * k; e.y = q.y + dy / d * k; } if (hit && d < q.r) { g.hit(e, q.dmg, 'wolong', { el: FENG, tick: 1, nocrit: 1 }); g.slow(e, .4, .6); } }); g.R.push(q.x, q.y, q.r, 0, 0, 0, 260); },
   // 水漫金山：一道大浪從身後捲到前方
   flood(g, q, dt) { const u = clamp(q.t / 1.7, 0, 1), d = u * q.L * 2, x = q.x + cos(q.a) * d, y = q.y + sin(q.a) * d; q.fx = x; q.fy = y; const c = cos(q.a), s = sin(q.a); for (const e of g.foes) { if (!alive(e)) continue; const dx = e.x - x, dy = e.y - y, v = dx * c + dy * s; if (Math.abs(v) > 46 + e.r || Math.abs(-dx * s + dy * c) > q.W + 40) continue; const T = e.host || e; if (!e.boss && !e.noKb && !e.part) { e.x += c * 330 * dt; e.y += s * 330 * dt; } if (q.hs.has(T)) continue; q.hs.add(T); g.hit(e, q.dmg, 'jinshan', { el: SHUI, nocrit: 1, stun: .4 }); } for (const b of g.balls) if (!b.gone && !b.hard && Math.abs((b.x - x) * c + (b.y - y) * s) < 40) g.shear(b, 1); for (let i = -2; i <= 2; i++) g.R.push(x - s * i * q.W * .35, y + c * i * q.W * .35, 120, c * 520, s * 520); },
-  silver(g, q, dt, mv) { mv(); through(g, q, DU, 30, 1, { nocrit: 1 }); },
+  silver(g, q, dt, mv) { mv(); through(g, q, JIN, 30, 1, { nocrit: 1 }); },
   tensuns(g, q, dt) { if (q.t > 3) return; q.acc += dt; if (q.acc >= .3) { q.acc -= .3; for (const e of seen(g, 10)) { g.hit(e, q.dmg, 'shiri', { el: HUO, tick: 1, nocrit: 1 }); g.burn(e, q.P * .1, 'shiri'); } } },
   guitree(g, q) { if (q.t < q.T || q.done) return; q.done = 1; g.A.seal(); g.A.chop(1); g.R.shake(10); g.R.shock(q.x + cos(q.a) * 200, q.y + sin(q.a) * 200, 1.2); g.stop(.05); g.heal(4); g.beam(q.x, q.y, q.a, q.len, q.w, e => g.hit(e, q.dmg, 'guanghan', { el: SHUI, nocrit: 1, kb: 160, stun: .5 })); g.shearBeam(q.x, q.y, q.a, q.len, q.w, { n: 99 }); fx(g, 'leaves', { x: q.x + cos(q.a) * 300, y: q.y + sin(q.a) * 300, r: 110, T: .9 }); },
   magpie(g, q, dt, mv) { mv(); through(g, q, FENG, 60, 1, { nocrit: 1 }); },

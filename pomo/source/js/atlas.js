@@ -64,7 +64,8 @@ export const cached = (name, f = 0, px = 128, rot = 0) => cache.get(kid(name, f,
 export function icon(name, f = 0, px = 128, rot = 0) {
   const key = kid(name, f, px, rot); let u = cache.get(key); if (u) return u;
   const a = ART[name]; if (!a) return ''; const o = mk(px, px), g = o.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; if (a.ui) { const K = px / a.w * 1.03, k = paint(Object.assign(g, { lineCap: 'round', lineJoin: 'round' }), name, f, K); k.grain(px, px, .1); u = o.toDataURL(); cache.set(key, u); return u; }
-  const K = 2.4, t = mk(a.w * K, a.h * K), T = t.getContext('2d', { willReadFrequently: true }); T.lineCap = T.lineJoin = 'round'; const k = paint(T, name, f, K); k.grain(t.width, t.height, .1);
+  // 只畫到夠用的大小：以前一律放大 2.4 倍，平板一張圖要畫很久
+  const K = Math.min(2.4, Math.max(1, px * 1.6 / Math.max(a.w, a.h))), t = mk(a.w * K, a.h * K), T = t.getContext('2d', { willReadFrequently: true }); T.lineCap = T.lineJoin = 'round'; const k = paint(T, name, f, K); k.grain(t.width, t.height, .1);
   const D = Math.hypot(t.width, t.height), q = mk(D, D), qg = q.getContext('2d', { willReadFrequently: true }); qg.translate(D / 2, D / 2); qg.rotate(rot); qg.drawImage(t, -t.width / 2, -t.height / 2);
   const W = q.width, d = qg.getImageData(0, 0, W, W).data; let x0 = W, x1 = 0, y0 = W, y1 = 0; for (let y = 0; y < W; y += 2) for (let x = 0; x < W; x += 2) if (d[(y * W + x) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const w = x1 - x0 + 4, h = y1 - y0 + 4, s = px * .94 / Math.max(w, h); g.drawImage(q, x0 - 2, y0 - 2, w, h, (px - w * s) / 2, (px - h * s) / 2, w * s, h * s);
@@ -75,5 +76,5 @@ let filling = 0; const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///y
 export function img(name, f = 0, px = 160, rot = 0, cls = '') { const u = cached(name, f, px, rot); if (u) return `<img src="${u}" alt=""${cls}>`; if (!filling) { filling = 1; setTimeout(fill); } return `<img src="${BLANK}" data-ic="${name}|${f}|${px}|${rot}" alt=""${cls}>`; }
 function fill() {
   const t = performance.now(), L = [...document.querySelectorAll('img[data-ic]')].map(e => { const b = e.getBoundingClientRect(); return [b.bottom > -60 && b.top < innerHeight + 60 ? 0 : 1, e]; }).sort((a, b) => a[0] - b[0]); if (!L.length) { filling = 0; return; }
-  for (const [, e] of L) { const [a, f, px, r] = e.dataset.ic.split('|'); e.src = icon(a, +f, +px, +r); e.removeAttribute('data-ic'); if (performance.now() - t > 12) break; } setTimeout(fill, 10);
+  for (const [, e] of L) { const [a, f, px, r] = e.dataset.ic.split('|'); e.src = icon(a, +f, +px, +r); e.removeAttribute('data-ic'); if (performance.now() - t > 6) break; } setTimeout(fill, 24); // 每畫一點就停一下，讓畫面先動
 }

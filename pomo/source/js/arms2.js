@@ -1,4 +1,4 @@
-// 藤鞭、雷、風、陰、陽、毒與生花筆的招式
+// 藤鞭、雷、風、陰、陽、針蛇蠱與生花筆的招式
 import { hyp, TAU, angDiff, clamp, lerp, smooth, easeOut } from './util.js';
 import { EL, ARMS, JIN, SHUI, MU, LEI, FENG, YIN, YANG, DU, HUO, TU } from './data.js';
 import { INK, fx, inkArc, inkLine, nearest, front, some, cutBalls, bud, blast, track, P_, through, seek, alive, strike, spirit, zap } from './kit.js';
@@ -65,8 +65,8 @@ export const FIRE2 = {
     const p = g.p, L = inView(g); w.d = -(w.d || -1); let y0 = p.y - 30, best = 0; for (let i = 0; i < 9; i++) { const y = g.cam.y + (i / 8 - .5) * g.vh * .8, n = L.reduce((c, e) => c + (Math.abs(e.y - y) < s.r + e.r ? e.boss ? 8 : e.elite ? 3 : 1 : 0), 0) - Math.abs(y - p.y) * .002; if (n > best) { best = n; y0 = y; } }
     const D = Math.min(g.vw, 760) + s.r * 2 + 50; for (let i = 0; i < s.n; i++) { const y = y0 + (i - (s.n - 1) / 2) * s.r * 1.75, d = i % 2 ? -w.d : w.d; push(g, { k: 'sun', x: g.cam.x - d * D / 2, y, y0: y, d, D, a: d > 0 ? 0 : PI, v: s.v, t: -i * .2, life: 30, go: 0, acc: 0, ra: 0, fd: 0, s, r: s.r, back: s.back ? 1 : 0, src: 'wu', sd: g.rng.f() }); } g.A.bird?.(); g.A.flame(.5);
   },
-  /* ── 毒 ── */
-  zhen(g, w, s) { const p = g.p, A = ARMS.zhen, n = Math.round(s.n); w.show = .2; for (let i = 0; i < n; i++) { const a = p.aim + (n > 1 ? (i - (n - 1) / 2) * .13 : 0) + g.rng.r(-.045, .045); push(g, { k: 'pin', x: p.x + cos(a) * 18, y: p.y - 8 + sin(a) * 18, a, v: A.spd, t: 0, life: A.range / A.spd, dmg: s.dmg, r: 8, pierce: 0, hop: s.hop || 0, hs: new Set(), s, src: 'zhen', evo: s.ev, sd: g.rng.f(), on: e => { venom(g, e, s); if (s.mist && g.rng.f() < .22) g.zone({ k: 'mist', x: e.x, y: e.y + 6, r: s.mr, dur: 1.4, tick: .4, dmg: s.dmg * .8, src: 'zhen', el: DU, soft: 1 }); } }); } if ((w.sn = (w.sn || 0) + 1) % 2) g.A.needle(); },
+  /* ── 針、蛇、蠱 ── */
+  zhen(g, w, s) { const p = g.p, A = ARMS.zhen, n = Math.round(s.n); w.show = .2; for (let i = 0; i < n; i++) { const a = p.aim + (n > 1 ? (i - (n - 1) / 2) * .13 : 0) + g.rng.r(-.045, .045); push(g, { k: 'pin', x: p.x + cos(a) * 18, y: p.y - 8 + sin(a) * 18, a, v: A.spd, t: 0, life: A.range / A.spd, dmg: s.dmg, r: 8, pierce: 0, hop: s.hop || 0, hs: new Set(), s, src: 'zhen', evo: s.ev, sd: g.rng.f(), on: e => { xue(g, e, s); if (s.mist && g.rng.f() < .22) { fx(g, 'venomb', { x: e.x, y: e.y, r: s.mr, T: .4, el: JIN }); blast(g, e.x, e.y, s.mr, s.dmg * 2.4, 'zhen', JIN, { lite: 1, snd: 0 }); } } }); } if ((w.sn = (w.sn || 0) + 1) % 2) g.A.needle(); },
   she(g, w, s) {
     const p = g.p, M = s.big ? s.bign || 1 : 0, N = s.n + M, lo = (N - M) >> 1; for (let i = 0; i < N; i++) { const B = s.big && i >= lo && i < lo + M, a = p.aim + (N > 1 ? (i / (N - 1) - .5) * 2.2 : 0); push(g, { k: 'viper', x: p.x + cos(a) * 14, y: p.y + sin(a) * 14, a, v: ARMS.she.spd * (s.fast ? 1.45 : 1), t: -i * .04, life: 5, hop: s.hop, dmg: s.dmg * (B ? s.big : 1), r: B ? s.r : 15, big: B ? 1 : 0, s, tr: [], hs: new Set(), look: 0, acc: 0, wob: g.rng.r(0, TAU), src: 'she', evo: s.ev, sd: g.rng.f() }); } g.A.hiss?.();
     if (s.ba) g.later(.25, () => { const a = p.aim, L = Math.max(g.vw, g.vh) * .75 + 120; push(g, { k: 'basnake', x: p.x - cos(a) * L * .8, y: p.y - sin(a) * L * .8, a, v: 620, t: 0, life: L * 1.8 / 620, dmg: s.dmg * s.ba, r: s.br, hs: new Set(), P: [], exe: s.exe, src: 'she', sd: g.rng.f() }); g.A.roar2(); g.R.shake(5); });
@@ -75,8 +75,8 @@ export const FIRE2 = {
   /* ── 生花筆 ── */
   bi(g, w, s) { const P = w.P; if (!P || P.length < 12) return; const Q = P.slice(); w.P = P.slice(0, 2); stroke(g, s, Q); },
 };
-// 中針：疊毒，疊滿就毒發
-function venom(g, e, s) { const T = e.host || e, st = g.poison(e, s.dmg * s.pd, 'zhen', s.ps); if (s.burst && st >= s.ps && !(T.vb > g.t)) { T.vb = g.t + .5; T.poi = null; fx(g, 'venomb', { x: e.x, y: e.y, r: e.r + 30, T: .5 }); g.hit(e, s.dmg * s.burst, 'zhen', { el: DU, kb: 60 }); g.A.popm(); if (s.br) g.near(e.x, e.y, s.br, q => { if (q !== e) g.poison(q, s.dmg * s.pd, 'zhen', s.ps, 2); }); } }
+// 點穴：3 秒內點滿 ps 穴就定住，封穴時可以補一根重針
+function xue(g, e, s) { const T = e.host || e; if (T.dead || T.jar) return; if (!(T.xt > g.t)) T.xn = 0; T.xn = (T.xn || 0) + 1; T.xt = g.t + 3; if (T.xn < s.ps || T.vb > g.t) return; T.xn = 0; T.vb = g.t + .5; g.stun(e, s.st); fx(g, 'venomb', { x: e.x, y: e.y, r: e.r + 26, T: .45, el: JIN }); if (s.burst) { g.hit(e, s.dmg * s.burst, 'zhen', { el: JIN, kb: 60 }); g.A.popm(); } if (s.br) g.near(e.x, e.y, s.br, q => { const Q = q.host || q; if (q !== e && !Q.dead) { if (!(Q.xt > g.t)) Q.xn = 0; Q.xn = Math.min(s.ps - 1, (Q.xn || 0) + 2); Q.xt = g.t + 3; } }); }
 // 齊眉棍：把敵人打飛。飛行途中撞到誰，誰就受傷
 export function launch(g, e, a, s) { const T = e.host || e; if (T.boss || T.noKb || T.jar || T.dead || T.elite) return; T.shot = { a, t: .36, v: 640 / (1 + T.m * .1), d: s.dmg * s.fly, land: s.land ? s.dmg * s.land : 0, br: s.br, hs: new Set([T]) }; g.stun(T, .6); T.lift = T.liftT = .36; }
 export function flung(g, e, dt) {
@@ -85,10 +85,10 @@ export function flung(g, e, dt) {
   if (q.t <= 0) { e.shot = null; if (q.land) blast(g, e.x, e.y, q.br, q.land, 'gun', JIN, { lite: 1, snd: 'popm', kb: 90, spk: .7 }); }
 }
 // 蠱：寄生在敵人身上，倒下時炸開，再鑽進旁邊的敵人
-export function infect(g, e, s, gen, dmg) { const T = e.host || e; if (T.dead || T.jar || T.para) return; T.para = { s, gen, dmg, t: 0, acc: .2 }; fx(g, 'bitef', { x: e.x, y: e.y - 6, r: 18, T: .3, el: DU }); }
-export function gnaw(g, e, dt) { const q = e.para; q.t += dt; q.acc += dt; if (q.acc >= ARMS.gu.tick) { q.acc -= ARMS.gu.tick; g.hit(e, q.dmg, 'gu', { el: DU, tick: 1 }); } if (!e.dead && q.t >= q.s.dur) { if (q.s.ripe) hatch(g, e); e.para = null; } }
+export function infect(g, e, s, gen, dmg) { const T = e.host || e; if (T.dead || T.jar || T.para) return; T.para = { s, gen, dmg, t: 0, acc: .2 }; fx(g, 'bitef', { x: e.x, y: e.y - 6, r: 18, T: .3, el: TU }); }
+export function gnaw(g, e, dt) { const q = e.para; q.t += dt; q.acc += dt; if (q.acc >= ARMS.gu.tick) { q.acc -= ARMS.gu.tick; g.hit(e, q.dmg, 'gu', { el: TU, tick: 1 }); } if (!e.dead && q.t >= q.s.dur) { if (q.s.ripe) hatch(g, e); e.para = null; } }
 export function hatch(g, e) {
-  const q = e.para, s = q.s, { x, y } = e; e.para = null; if (e.dead && s.gold && g.rng.f() < s.gold) g.coins(x, y, 1); g.later(.05, () => { fx(g, 'venomb', { x, y, r: s.br, T: .5 }); blast(g, x, y, s.br, q.dmg * s.pop, 'gu', DU, { lite: 1, kb: 90, spk: .8, snd: 'popm', each: f => { if (s.pst) g.poison(f, q.dmg * .3, 'gu', 6, s.pst); } }); if (q.gen >= s.gen) return;
+  const q = e.para, s = q.s, { x, y } = e; e.para = null; if (e.dead && s.gold && g.rng.f() < s.gold) g.coins(x, y, 1); g.later(.05, () => { fx(g, 'venomb', { x, y, r: s.br, T: .5, el: TU }); blast(g, x, y, s.br, q.dmg * s.pop, 'gu', TU, { lite: 1, kb: 90, spk: .8, snd: 'popm', each: f => { if (s.pst) g.stun(f, s.pst); } }); if (q.gen >= s.gen) return;
     const seen = new Set([e]); let n = 0; for (let i = 0; i < 14 && n < s.sp; i++) { const f = nearest(g, x, y, 170, seen); if (!f) break; seen.add(f.host || f); if ((f.host || f).para) continue; n++; push(g, { k: 'seed', x0: x, y0: y - 8, x, y, e: f, t: 0, T: .26, life: 2, s, gen: q.gen + 1, dmg: q.dmg * (1 + (s.grow || 0)), src: 'gu', sd: g.rng.f(), b: g.rng.sign() * 26 }); } });
 }
 // 生花筆：一筆落下；圈起來就整塊重傷
@@ -105,7 +105,7 @@ function enclose(g, s, P) {
 }
 // 奔雷刀：輕功衝過的路上再斬一刀
 export function dashCut(g, a) { const s = g.s.ben, p = g.p; if (s) { const x = p.x, y = p.y; g.later(.12, () => { flashCut(g, { ...s, len: Math.max(170, s.len * .7) }, x, y, a, 1.5); g.A.sword(1); g.A.thunder(.4); }); } }
-const seep = (g, e, s) => g.poison(e, s.dmg * s.pd, 'she', 5);
+const seep = (g, e) => g.slow(e, .3, 1);
 
 const hideT = (g, w, s, dt) => { if (w.show > 0) w.show -= dt; if (w.bt > 0) w.bt -= dt; if (w.sw > 0) w.sw -= dt; };
 export const TICK2 = {
@@ -169,15 +169,15 @@ export const STEP2 = {
     if (s.fk && (q.fd += q.v * dt) >= s.fg) { q.fd = 0; g.zone({ k: 'plume', x: q.x, y: q.y + g.rng.r(4, q.r * .5), r: s.br, dur: s.fd, tick: .3, dmg: s.dmg * s.fk, src: 'wu', el: HUO }); }
     if (u >= 1) { if (s.pop) { const W = g.inside(q.x - q.d * q.r, q.y, 10); fx(g, 'sunburst', { x: W.x, y: W.y, r: q.r * 1.2, T: .7 }); g.R.shake(4); blast(g, W.x, W.y, q.r * 1.15, s.dmg * s.pop, 'wu', HUO, { kb: 160, spk: .9, T: .55 }); } if (q.back) { q.back = 0; q.d = -q.d; q.a = q.d > 0 ? 0 : PI; q.go = 0; } else q.gone = 1; }
   },
-  /* 毒 */
-  pin(g, q, dt, mv) { mv(); through(g, q, DU, 20); },
+  /* 針、蛇 */
+  pin(g, q, dt, mv) { mv(); through(g, q, JIN, 20); },
   seed(g, q) { const e = q.e; if (q.t < 0) return; if (!e || e.dead) { q.gone = 1; return; } const u = clamp(q.t / q.T, 0, 1); q.x = lerp(q.x0, e.x, u) + sin(u * PI) * q.b; q.y = lerp(q.y0, e.y - 8, u) - sin(u * PI) * 46; if (u >= 1) { q.gone = 1; infect(g, e, q.s, q.gen || 1, q.dmg ?? q.s.dmg); if (g.rng.f() < .5) g.A.bite?.(); } },
   // 獲麟筆畫活的麒麟
   qilin(g, q, dt, mv) { q.v = Math.min(560, q.v + 900 * dt); mv(); through(g, q, SHUI, 260, 1, { stun: .3 }); g.shearIn(q.x, q.y, q.r, { n: 3 }); g.R.push(q.x, q.y, 100, cos(q.a) * 420, sin(q.a) * 420); g.R.ink(q.x, q.y, 26, .4, EL[SHUI].c); },
   viper(g, q, dt, mv) {
     const s = q.s; if (q.look <= q.t) { q.look = q.t + .2; q.e = nearest(g, q.x, q.y, 300, q.hs); if (!q.e && q.hs.size && q.t - (q.lb || 0) > .6) { q.hs.clear(); q.e = nearest(g, q.x, q.y, 300); } } if (q.e && !q.e.dead) q.a += clamp(angDiff(q.a, at(q.e.y - q.y, q.e.x - q.x)), -9 * dt, 9 * dt); const a0 = q.a; q.a += sin(q.t * 12 + q.wob) * .55; mv(); q.a = a0; const W = g.inside(q.x, q.y, 4); if (W.out) { q.x = W.x; q.y = W.y; q.a += PI * .6; } q.tr.unshift(q.x, q.y); const m = q.big ? 44 : 20; if (q.tr.length > m) q.tr.length = m;
-    g.near(q.x, q.y, q.r, e => { const T = e.host || e; if (q.gone || q.hs.has(T)) return; q.hs.add(T); g.hit(e, q.dmg, 'she', { el: DU, kb: 50, ka: q.a }); seep(g, e, s); fx(g, 'bitef', { x: e.x, y: e.y - 4, r: q.big ? 30 : 18, T: .28, el: DU }); if (s.mist) g.zone({ k: 'mist', x: e.x, y: e.y, r: s.br, dur: 1.4, tick: .4, dmg: s.dmg * s.mist, src: 'she', el: DU, soft: 1 }); q.look = 0; q.lb = q.t; if (g.rng.f() < .4) g.A.bite?.(); if (--q.hop <= 0) q.gone = 1; });
-    if (q.big && (q.acc += dt) >= .3) { q.acc -= .3; const hs = new Set(); for (let i = 8; i < q.tr.length; i += 8) g.near(q.tr[i], q.tr[i + 1], 15, e => { const T = e.host || e; if (hs.has(T)) return; hs.add(T); g.hit(e, s.dmg * .4, 'she', { el: DU, tick: 1 }); }); }
+    g.near(q.x, q.y, q.r, e => { const T = e.host || e; if (q.gone || q.hs.has(T)) return; q.hs.add(T); g.hit(e, q.dmg, 'she', { el: TU, kb: 50, ka: q.a }); seep(g, e); fx(g, 'bitef', { x: e.x, y: e.y - 4, r: q.big ? 30 : 18, T: .28, el: TU }); if (s.mist) { const { x, y } = e; g.later(.05, () => blast(g, x, y, s.br, s.dmg * s.mist, 'she', TU, { lite: 1, snd: 0, kb: 40 })); } q.look = 0; q.lb = q.t; if (g.rng.f() < .4) g.A.bite?.(); if (--q.hop <= 0) q.gone = 1; });
+    if (q.big && (q.acc += dt) >= .3) { q.acc -= .3; const hs = new Set(); for (let i = 8; i < q.tr.length; i += 8) g.near(q.tr[i], q.tr[i + 1], 15, e => { const T = e.host || e; if (hs.has(T)) return; hs.add(T); g.hit(e, s.dmg * .4, 'she', { el: TU, tick: 1 }); }); }
   },
-  basnake(g, q, dt, mv) { mv(); P_(q, 26); g.near(q.x, q.y, q.r, e => { const T = e.host || e; if (q.hs.has(T)) return; q.hs.add(T); if (g.exec(e, q.exe, 'she', { el: DU })) return; g.hit(e, q.dmg, 'she', { el: DU, kb: 260, ka: q.a }); g.poison(e, q.dmg * .03, 'she'); }); g.R.push(q.x, q.y, 110, cos(q.a) * 520, sin(q.a) * 520); g.R.ink(q.x, q.y, 34, .45, EL[DU].c); if (g.rng.f() < .4) g.R.shake(2); },
+  basnake(g, q, dt, mv) { mv(); P_(q, 26); g.near(q.x, q.y, q.r, e => { const T = e.host || e; if (q.hs.has(T)) return; q.hs.add(T); if (g.exec(e, q.exe, 'she', { el: TU })) return; g.hit(e, q.dmg, 'she', { el: TU, kb: 260, ka: q.a }); g.poison(e, q.dmg * .03, 'she'); }); g.R.push(q.x, q.y, 110, cos(q.a) * 520, sin(q.a) * 520); g.R.ink(q.x, q.y, 34, .45, EL[DU].c); if (g.rng.f() < .4) g.R.shake(2); },
 };

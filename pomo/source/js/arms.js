@@ -146,7 +146,7 @@ export const TICK = {
 Object.assign(TICK, TICK2);
 // 紙傘接住一枚敵彈
 function caught(g, w, s, b, a) {
-  w.coll = (w.coll || 0) + (b.heavy ? 3 : 1); if (s.refl) for (let i = 0; i < (b.heavy ? 3 : 1); i++) { const e = nearest(g, b.x, b.y, 280); needle(g, s, (e ? at(e.y - b.y, e.x - b.x) : a) + (i - (b.heavy ? 1 : 0)) * .25, { x: b.x, y: b.y, dmg: s.ndmg * s.refl, big: 1, pierce: 3, pop: s.br ? s.ndmg * s.refl * .6 : 0, pn: 1, br: s.br }); }
+  if (g.dB) g.duoBlock(); w.coll = (w.coll || 0) + (b.heavy ? 3 : 1); if (s.refl) for (let i = 0; i < (b.heavy ? 3 : 1); i++) { const e = nearest(g, b.x, b.y, 280); needle(g, s, (e ? at(e.y - b.y, e.x - b.x) : a) + (i - (b.heavy ? 1 : 0)) * .25, { x: b.x, y: b.y, dmg: s.ndmg * s.refl, big: 1, pierce: 3, pop: s.br ? s.ndmg * s.refl * .6 : 0, pn: 1, br: s.br }); }
 }
 
 /* ---------- 飛行物、棋子、竹子、燈 ---------- */

@@ -1,4 +1,4 @@
-// 三十六件兵器、七十二把神兵、二十七套合招。所有數字都在這裡，戰鬥、卡片、兵器譜讀的是同一份
+// 三十六件兵器、七十二把神兵、二十六套合招、四十三對雙合。所有數字都在這裡，戰鬥、卡片、兵器譜讀的是同一份
 import { fmt, pct } from './util.js';
 import { JIN, MU, SHUI, HUO, TU, LEI, FENG, YIN, YANG, DU } from './elements.js';
 
@@ -57,7 +57,7 @@ export const ARMS = {
   },
   /* ══ 木 ══ */
   gong: {
-    n: '桑弧弓', el: FENG, ty: 'dir', shape: '遠射', aim: '最遠的敵人', need: 'si', am: ['n', 1, '+1 箭'], spd: 720, hr: 12,
+    n: '桑弧弓', el: MU, ty: 'dir', shape: '遠射', aim: '最遠的敵人', need: 'si', am: ['n', 1, '+1 箭'], spd: 720, hr: 12,
     d: '射向畫面裡最遠的敵人，貫穿沿途的敵人。箭每飛 3 單位傷害 +1%，最多加倍。',
     lv: { dmg: [32, 39, 47, 56, 66], cd: [1.4, 1.35, 1.28, 1.2, 1.12], n: [1, 1, 2, 2, 2], pierce: [3, 4, 5, 6, 8] },
     br: {
@@ -68,7 +68,7 @@ export const ARMS = {
     fig: s => [...Array.from({ length: s.n }, (_, i) => ['line', 20, (i - (s.n - 1) / 2) * .12, 400, 3, 'stroke-dasharray="16 5"']), s.pop && ['circ', 110, 0, s.br, .2], ['text', '越遠越痛，最多加倍']],
   },
   zhu: {
-    n: '破土竹', el: FENG, ty: 'area', shape: '直列', aim: AUTO, need: 'ji', am: ['n', 1, '+1 根'], gap: 42,
+    n: '破土竹', el: MU, ty: 'area', shape: '直列', aim: AUTO, need: 'ji', am: ['n', 1, '+1 根'], gap: 42,
     cut: { n: 1, d: '每一根立著的竹子可以擋下 1 枚敵彈，擋完就裂開。' }, d: '竹子沿著準星一根根破土而出，把敵人頂開，再站住一陣子擋路（首領除外）。',
     lv: { dmg: [29, 37, 46, 56, 69], cd: [2.15, 2.1, 2.0, 1.9, 1.85], n: [5, 6, 6, 7, 7], r: [30, 31, 32, 34, 36], dur: [1.0, 1.1, 1.2, 1.35, 1.5] },
     br: {
@@ -79,7 +79,7 @@ export const ARMS = {
     fig: s => [...Array.from({ length: s.rows3 || 1 }, (_, q) => Array.from({ length: s.n }, (_, i) => ['circ', 40 + i * 42, (q - ((s.rows3 || 1) - 1) / 2) * .4, s.r])).flat(), ['dim', 40 + (s.n - 1) * 42]],
   },
   yuan: {
-    n: '木鳶', el: FENG, ty: 'back', shape: '迴旋', aim: AUTO, need: 'si', am: ['n', 1, '+1 隻'], T: 1.45,
+    n: '木鳶', el: MU, ty: 'back', shape: '迴旋', aim: AUTO, need: 'si', am: ['n', 1, '+1 隻'], T: 1.45,
     d: '放出魯班做的木鳶，向前繞一大圈再飛回手上。去程與回程都貫穿所有敵人，各打一次。',
     lv: { dmg: [30, 37, 45, 54, 65], cd: [2.3, 2.25, 2.2, 2.1, 2.1], n: [1, 1, 1, 2, 2], r: [38, 40, 43, 46, 50], dist: [250, 260, 270, 285, 300] },
     br: {
@@ -90,7 +90,7 @@ export const ARMS = {
     fig: s => [['loop', s.dist, .26, s.r, 1], (s.again || s.twin) && ['loop', s.dist, .26, 0, -1], ...(s.fea ? Array.from({ length: 8 }, (_, i) => ['ray', s.dist, 0, i / 8 * Math.PI * 2, 20, 54]) : []), ['dim', s.dist]],
   },
   teng: {
-    n: '青藤鞭', el: DU, ty: 'dir', shape: '抽擊', aim: AUTO, need: 'jiao', am: null, H: .5, tip: 2,
+    n: '青藤鞭', el: MU, ty: 'dir', shape: '抽擊', aim: AUTO, need: 'jiao', am: null, H: .5, tip: 2,
     cut: { n: 1, d: '每一鞭最多抽落 1 枚敵彈。' }, d: '長鞭向前抽出。被外側三分之一的鞭梢抽中，傷害加倍。',
     lv: { dmg: [23, 29, 36, 45, 55], cd: [1.0, .97, .94, .9, .86], r: [205, 212, 220, 230, 242] },
     br: {
@@ -204,7 +204,7 @@ export const ARMS = {
   },
   /* ══ 土 ══ */
   yin: {
-    n: '鎮山印', el: LEI, ty: 'area', shape: '圓形重擊', aim: DENSE, need: 'biao', am: ['n', 1, '+1 方'], range: 280,
+    n: '鎮山印', el: TU, ty: 'area', shape: '圓形重擊', aim: DENSE, need: 'biao', am: ['n', 1, '+1 方'], range: 280,
     d: '大印從天而降，砸在 280 以內敵人最密的地方，並震暈 0.6 秒。',
     lv: { dmg: [70, 88, 108, 131, 156], cd: [3.9, 3.75, 3.6, 3.45, 3.35], n: [1, 1, 1, 2, 2], r: [72, 76, 81, 87, 94], stun: [.6, .6, .6, .6, .6] },
     br: {
@@ -215,7 +215,7 @@ export const ARMS = {
     fig: s => [['at', 150], ['fall'], ...(s.crk ? Array.from({ length: s.cn }, (_, i) => ['ray', 0, 0, i / s.cn * Math.PI * 2 + .39, s.r * .5, s.r * .5 + s.cl]) : []), s.aft && ['ring', s.r * 1.7], ['circ', 0, 0, s.r, .34], ['rad', s.r]],
   },
   qi: {
-    n: '爛柯棋', el: DU, ty: 'area', shape: '連線', aim: '準星前方的敵人', need: 'ju', am: ['n', 1, '+1 子'], tick: .3, link: 210, sr: 38,
+    n: '爛柯棋', el: TU, ty: 'area', shape: '連線', aim: '準星前方的敵人', need: 'ju', am: ['n', 1, '+1 子'], tick: .3, link: 210, sr: 38,
     d: '在前方落下棋子，落地砸傷半徑 38 的敵人。相距 210 以內的棋子會連線，碰到線的敵人每 0.3 秒扣血。',
     lv: { dmg: [26, 34, 44, 55, 68], ldmg: [10, 13, 17, 22, 28], cd: [2.9, 2.8, 2.7, 2.6, 2.5], n: [2, 2, 3, 3, 4], dur: [5.0, 5.4, 5.8, 6.3, 6.8], max: [6, 7, 8, 9, 10] },
     br: {
@@ -237,7 +237,7 @@ export const ARMS = {
     fig: s => [['sec', s.r, 1.1], ...Array.from({ length: s.tri || 1 }, (_, i) => ['bar', 30, (i - ((s.tri || 1) - 1) / 2) * .36, s.len + 30, s.w, .4]), ...(s.rock ? (s.rk > 1 ? [.4, .7, 1] : [1]).map(u => ['circ', (s.len + 30) * u, 0, s.br, .2]) : []), ['dim', s.len + 30]],
   },
   chui: {
-    n: '流星錘', el: HUO, ty: 'back', shape: '橫掃', aim: AUTO, need: 'dian', am: null, H: 1.35,
+    n: '流星錘', el: TU, ty: 'back', shape: '橫掃', aim: AUTO, need: 'dian', am: null, H: 1.35,
     cut: { n: 3, d: '每掃一次，最多打散 3 枚敵彈。' }, d: '甩出鐵鍊，讓錘頭掃過前方一大圈，再收回手上。被錘頭掃中受全部傷害，被鐵鍊掃中受一半。',
     lv: { dmg: [46, 58, 72, 89, 110], cd: [2.4, 2.3, 2.2, 2.1, 2.0], r: [185, 192, 200, 210, 222] },
     br: {
@@ -251,7 +251,7 @@ export const ARMS = {
 Object.assign(ARMS, {
   /* ══ 雷 ══ */
   fu: {
-    n: '五雷符', el: LEI, ty: 'dir', shape: '追蹤', aim: '血量最高的敵人', need: 'cai', am: ['n', 1, '+1 張'], jump: 135,
+    n: '五雷符', el: MU, ty: 'dir', shape: '追蹤', aim: '血量最高的敵人', need: 'cai', am: ['n', 1, '+1 張'], jump: 135,
     d: '符紙飛向血量最高的敵人，貼上後引雷劈下，劈中一整圈敵人，再跳向 135 以內的其他敵人。',
     lv: { dmg: [44, 55, 68, 83, 100], cd: [2.3, 2.25, 2.2, 2.1, 2.0], n: [1, 1, 1, 2, 2], chain: [2, 3, 3, 4, 5], r: [42, 44, 46, 49, 52], fall: [.6, .6, .6, .6, .6] },
     br: {
@@ -262,7 +262,7 @@ Object.assign(ARMS, {
     fig: s => [['bolt', 118], s.field && ['circ', 118, 0, s.br, .12], ['circ', 118, 0, s.r, .32], ['path', [[118, 0], [215, .16], [300, -.08]]], ['text', '往旁邊跳 135']],
   },
   leigu: {
-    n: '雷公鼓', el: LEI, ty: 'area', shape: '前方落雷', aim: '準星前方的敵人', need: 'cai', am: ['k', 1, '每一下 +1 道雷'], H: .95, beat: .22,
+    n: '雷公鼓', el: MU, ty: 'area', shape: '前方落雷', aim: '準星前方的敵人', need: 'cai', am: ['k', 1, '每一下 +1 道雷'], H: .95, beat: .22,
     d: '連擊三下鼓，雷跟著鼓聲一步一步往前推：第一下打近處，最後一下打最遠處。',
     lv: { dmg: [17, 22, 30, 38, 48], cd: [2.7, 2.6, 2.5, 2.4, 2.3], n: [3, 3, 3, 3, 3], k: [2, 2, 2, 3, 3], r: [40, 42, 44, 47, 50], len: [250, 256, 264, 272, 282] },
     br: {
@@ -273,7 +273,7 @@ Object.assign(ARMS, {
     fig: s => [['sec', s.len, .95, .12], ...[[110, -.5], [170, .3], [220, -.12], [130, .62], [235, .5]].slice(0, 5).map(q => ['circ', ...q, s.r, .28]), ['dim', s.len]],
   },
   ben: {
-    n: '奔雷刀', el: LEI, ty: 'dir', shape: '瞬斬', aim: AUTO, need: 'fei', am: null,
+    n: '奔雷刀', el: MU, ty: 'dir', shape: '瞬斬', aim: AUTO, need: 'fei', am: null,
     cut: { n: 2, d: '每一道刀光最多斬落 2 枚敵彈。' }, d: '刀光像閃電一樣劃過一整條線。每次用輕功，衝過的路上也會多斬一刀，傷害 1.5 倍。',
     lv: { dmg: [41, 52, 64, 78, 95], cd: [1.9, 1.85, 1.8, 1.7, 1.6], len: [255, 263, 272, 284, 298], w: [24, 25, 26, 28, 30] },
     br: {
@@ -285,7 +285,7 @@ Object.assign(ARMS, {
   },
   /* ══ 風 ══ */
   shan: {
-    n: '鵝毛扇', el: FENG, ty: 'dir', shape: '扇形強風', aim: AUTO, need: 'ying', am: null, H: .8,
+    n: '鵝毛扇', el: MU, ty: 'dir', shape: '扇形強風', aim: AUTO, need: 'ying', am: null, H: .8,
     cut: { n: 4, d: '每一扇最多吹散 4 枚敵彈。' }, d: '向前一扇，強風把一大片敵人吹退。',
     lv: { dmg: [24, 30, 37, 46, 56], cd: [1.55, 1.5, 1.45, 1.4, 1.3], r: [185, 192, 200, 210, 222] },
     br: {
@@ -296,7 +296,7 @@ Object.assign(ARMS, {
     fig: s => [['sec', s.r, s.HH || .8], ...(s.tn ? Array.from({ length: s.tn }, (_, i) => ['circ', 260, (i - (s.tn - 1) / 2) * .5, s.tr, .22]) : []), ...(s.bn ? Array.from({ length: s.bn }, (_, i) => ['line', s.r, (i / Math.max(1, s.bn - 1) - .5) * 1.1, 340, 3]) : []), ['dim', s.r]],
   },
   ling: {
-    n: '紅綾', el: FENG, ty: 'dir', shape: '甩掃', aim: AUTO, need: 'biao', am: null, H: 1.15,
+    n: '紅綾', el: HUO, ty: 'dir', shape: '甩掃', aim: AUTO, need: 'biao', am: null, H: 1.15,
     cut: { n: 3, d: '每甩一次，最多捲落 3 枚敵彈。' }, d: '甩出長長的紅綾，把掃中的敵人捲成一團，拉到你面前。',
     lv: { dmg: [23, 29, 36, 44, 54], cd: [1.55, 1.5, 1.45, 1.4, 1.3], r: [188, 195, 203, 213, 226] },
     br: {
@@ -319,7 +319,7 @@ Object.assign(ARMS, {
     fig: s => [['circ', 70, 0, s.r * .45, .14], ['circ', 170, 0, s.r * .75, .2], ['circ', 320, 0, s.r, .3], ['dim', 320]],
   },
   fan: {
-    n: '招魂幡', el: FENG, ty: 'area', shape: '插旗召鬼', aim: '自己前方', need: 'ji', am: ['gn', 1, '每次 +1 隻鬼'], every: .7,
+    n: '招魂幡', el: TU, ty: 'area', shape: '插旗召鬼', aim: '自己前方', need: 'ji', am: ['gn', 1, '每次 +1 隻鬼'], every: .7,
     d: '在身前插下一面幡，4 秒內每 0.7 秒放出兩隻鬼，自己撲向敵人。',
     lv: { dmg: [34, 42, 50, 60, 72], cd: [4.4, 4.3, 4.2, 4.1, 4.0], gn: [2, 2, 2, 2, 3], dur: [4, 4.2, 4.4, 4.7, 5] },
     br: {
@@ -330,7 +330,7 @@ Object.assign(ARMS, {
     fig: s => [['at', 110], s.zk && ['circ', 0, 0, s.r, .24], ['flag'], ...Array.from({ length: Math.min(6, 2 + s.gn) }, (_, i) => ['ray', 0, 0, -1 + i * 2 / (1 + s.gn), 26, 100 + (i % 2) * 24]), ['text', '鬼會自己找敵人']],
   },
   ying: {
-    n: '皮影人', el: DU, ty: 'back', shape: '分身', aim: '離你最近的敵人', need: 'bai', am: ['n', 1, '+1 個'], tick: .34,
+    n: '皮影人', el: HUO, ty: 'back', shape: '分身', aim: '離你最近的敵人', need: 'bai', am: ['n', 1, '+1 個'], tick: .34,
     d: '放出一個皮影分身，自己跑去砍敵人，3 秒後回到你身邊。',
     lv: { dmg: [17, 22, 29, 37, 47], cd: [4.4, 4.3, 4.2, 4.1, 4.0], n: [1, 1, 1, 1, 1], r: [54, 57, 60, 63, 68], dur: [3, 3.1, 3.2, 3.4, 3.6] },
     br: {
@@ -342,7 +342,7 @@ Object.assign(ARMS, {
   },
   /* ══ 陽 ══ */
   jing: {
-    n: '照妖鏡', el: LEI, ty: 'dir', shape: '掃射光束', aim: AUTO, need: 'ju', am: null, tick: .1, H: .5,
+    n: '照妖鏡', el: SHUI, ty: 'dir', shape: '掃射光束', aim: AUTO, need: 'ju', am: null, tick: .1, H: .5,
     d: '舉起鏡子射出一道光束，從左掃到右，每 0.1 秒燒一次。',
     lv: { dmg: [11, 14, 17, 21, 26], cd: [2.7, 2.6, 2.5, 2.4, 2.3], len: [320, 330, 342, 356, 372], w: [13, 13, 14, 15, 16], dur: [1.0, 1.05, 1.1, 1.15, 1.2] },
     br: {
@@ -353,7 +353,7 @@ Object.assign(ARMS, {
     fig: s => s.foc ? [['bar', 0, 0, s.len, s.w, .5], s.dual && ['bar', 0, .06, s.len, s.w, .2], ['dim', s.len]] : [['sec', s.len, .5, .12], ['bar', 0, -.28, s.len, s.w, .7], ...(s.ref ? [['path', [[210, -.28], [240, .1]]], ['path', [[210, -.28], [330, -.05]]]] : []), ['dim', s.len]],
   },
   zhong: {
-    n: '梵鐘', el: LEI, ty: 'area', shape: '共鳴', aim: '自己前方', need: 'bai', am: ['rn', 1, '每聲多 1 圈'],
+    n: '梵鐘', el: JIN, ty: 'area', shape: '共鳴', aim: '自己前方', need: 'bai', am: ['rn', 1, '每聲多 1 圈'],
     d: '在身前立起一口鐘。鐘自己不會動，但你每出一招，它就跟著響一聲，盪開一圈音波。用輕功撞過去，響聲加倍。',
     lv: { dmg: [26, 34, 44, 56, 72], cd: [7.4, 7.1, 6.8, 6.4, 6], dur: [5, 5.3, 5.6, 6, 6.5], rr: [118, 126, 135, 145, 158], gap: [.62, .58, .54, .5, .44], rn: [1, 1, 1, 1, 1], r: [34, 34, 34, 34, 34] },
     br: {
@@ -385,43 +385,43 @@ Object.assign(ARMS, {
     rows: s => [['每次傷害', D(s.dmg)], ['每秒', D(s.dmg / .15)], s.ray && ['日冕傷害', `${D(s.dmg * s.rk)}（${s.ray} 個）`], s.pop && ['落日傷害', D(s.dmg * s.pop)], s.fk && ['羽火', `${D(s.dmg * s.fk)}／0.3 秒`], ['太陽', s.n + ' 輪'], ['半徑', D(s.r)], ['冷卻', sec(s.cd)]],
     fig: s => [['bar', -190, 1.57, 380, s.r, .12], ['circ', 90, .2, s.r, .3]],
   },
-  /* ══ 毒 ══ */
+  /* ══ 針、蛇、蠱 ══ */
   zhen: {
-    n: '梅花針', el: DU, ty: 'dir', shape: '連發', aim: AUTO, need: 'dian', am: ['n', 1, '每次多 1 根'], spd: 640, range: 330,
-    d: '一根接一根，不停射向同一個敵人。每根針讓牠多中一層毒：3 秒內每 0.5 秒扣血，最多 5 層。',
-    lv: { dmg: [8, 10, 13, 16, 20], cd: [.19, .18, .17, .16, .14], n: [1, 1, 1, 1, 1], pd: [.3, .3, .3, .3, .3], ps: [5, 5, 5, 5, 5] },
+    n: '梅花針', el: JIN, ty: 'dir', shape: '連發', aim: AUTO, need: 'dian', am: ['n', 1, '每次多 1 根'], spd: 640, range: 330,
+    d: '一根接一根，不停射向同一個敵人，每根針點中牠一個穴位。3 秒內點滿 5 穴，牠就被定住 0.4 秒。',
+    lv: { dmg: [12, 15, 19, 23, 29], cd: [.19, .18, .17, .16, .14], n: [1, 1, 1, 1, 1], st: [.4, .4, .4, .4, .4], ps: [5, 5, 5, 5, 5] },
     br: {
-      a: { n: '淬毒', up: ['每層毒加重六成，最多疊 8 層。', '疊滿 8 層時毒發，一次造成 14 倍的針傷。'], lv: { pd: [.45, .47, .5], ps: [8, 8, 8], burst: [0, 0, 14] }, evo: { n: '封喉', d: '只要 5 層就會毒發，毒發時半徑 66 內的敵人也各中 2 層。', s: { dmg: 23, cd: .13, pd: .5, ps: 5, burst: 10, br: 66 } } },
-      b: { n: '穿花', up: ['針射中之後，會再彈向旁邊的 1 個敵人。', '連彈 3 個敵人。'], lv: { hop: [1, 2, 3] }, evo: { n: '鴆羽', d: '針化成鴆鳥的羽毛，每次三根齊射，射中的地方留下一小團毒霧。', s: { dmg: 24, n: 3, hop: 3, mist: 1, mr: 34 } } },
+      a: { n: '封穴', up: ['定住的時間加倍。', '點滿穴位時再補一針重的，造成 14 倍的針傷。'], lv: { st: [.8, .8, .8], burst: [0, 0, 14] }, evo: { n: '點死穴', d: '只要 4 穴就封住；封住時，半徑 66 內的敵人也各被點中 2 穴。', s: { dmg: 33, cd: .13, st: .8, ps: 4, burst: 10, br: 66 } } },
+      b: { n: '穿花', up: ['針射中之後，會再彈向旁邊的 1 個敵人。', '連彈 3 個敵人。'], lv: { hop: [1, 2, 3] }, evo: { n: '梨花雨', d: '每次三根齊射，射中的地方有時綻開一朵梅花，打到半徑 34 內的敵人。', s: { dmg: 34, n: 3, hop: 3, mist: 1, mr: 34 } } },
     },
-    rows: s => [['每針傷害', D(s.dmg)], ['每秒射出', D1(s.n / s.cd) + ' 根'], ['每層毒', `${D1(s.dmg * s.pd)}／0.5 秒`], ['最多', s.ps + ' 層'], s.burst && ['毒發傷害', D(s.dmg * s.burst)], s.hop && ['彈向', s.hop + ' 個'], ['射程', D(330)]],
+    rows: s => [['每針傷害', D(s.dmg)], ['每秒射出', D1(s.n / s.cd) + ' 根'], ['點滿', `${s.ps} 穴，定住 ${sec(s.st)}`], s.burst && ['封穴重針', D(s.dmg * s.burst)], s.mist && ['梅花', D(s.dmg * 2.4)], s.hop && ['彈向', s.hop + ' 個'], ['射程', D(330)]],
     fig: s => [['line', 20, 0, 320, 3], s.hop && ['line', 200, .5, 90, 2, 'opacity=".6"'], ['dim', 320]],
   },
   she: {
-    n: '青蛇杖', el: DU, ty: 'back', shape: '召蛇', aim: '附近的敵人', need: 'qi', am: ['n', 1, '+1 條'], spd: 235,
-    d: '杖頭一點，放出兩條青蛇貼著地爬，一個接一個咬過去，每一口都帶毒。',
-    lv: { dmg: [21, 27, 33, 41, 50], cd: [2.9, 2.8, 2.7, 2.6, 2.5], n: [2, 2, 3, 3, 4], hop: [4, 4, 5, 5, 6], pd: [.12, .12, .12, .12, .12], r: [14, 14, 15, 15, 16] },
+    n: '青蛇杖', el: TU, ty: 'back', shape: '召蛇', aim: '附近的敵人', need: 'qi', am: ['n', 1, '+1 條'], spd: 235,
+    d: '杖頭一點，放出兩條青蛇貼著地爬，一個接一個咬過去。被咬的敵人會被纏住，慢 30%，持續 1 秒。',
+    lv: { dmg: [28, 36, 44, 55, 67], cd: [2.9, 2.8, 2.7, 2.6, 2.5], n: [2, 2, 3, 3, 4], hop: [4, 4, 5, 5, 6], r: [14, 14, 15, 15, 16] },
     br: {
-      a: { n: '群蛇', up: ['一次放出五條蛇。', '一次放出七條，爬得也更快。'], lv: { n: [5, 5, 8], fast: [0, 0, 1] }, evo: { n: '騰蛇', d: '蛇長出翅膀飛起來，每咬一口都留下一小團毒霧。', s: { dmg: 46, cd: 2.5, n: 6, hop: 7, fast: 1, mist: .1, br: 42 } } },
-      b: { n: '巨蟒', up: ['再加一條巨蟒，每一口 2.6 倍重，經過的身體也會傷人。', '巨蟒變成兩條。'], lv: { big: [2.6, 2.7, 2.7], n: [1, 1, 2], hop: [7, 7, 8], r: [26, 27, 30] }, evo: { n: '巴蛇', d: '巴蛇食象：一條橫過整個畫面的大蛇，半徑 62，生命剩不到 20% 的小怪直接吞掉。', s: { dmg: 56, cd: 2.7, n: 1, big: 2.7, hop: 9, r: 34, ba: 6, br: 62, exe: .2 } } },
+      a: { n: '群蛇', up: ['一次放出五條蛇。', '一次放出七條，爬得也更快。'], lv: { n: [5, 5, 8], fast: [0, 0, 1] }, evo: { n: '騰蛇', d: '蛇長出翅膀飛起來，每咬一口都震起一圈土浪，打到半徑 42 內的敵人。', s: { dmg: 62, cd: 2.5, n: 6, hop: 7, fast: 1, mist: .5, br: 42 } } },
+      b: { n: '巨蟒', up: ['再加一條巨蟒，每一口 2.6 倍重，經過的身體也會傷人。', '巨蟒變成兩條。'], lv: { big: [2.6, 2.7, 2.7], n: [1, 1, 2], hop: [7, 7, 8], r: [26, 27, 30] }, evo: { n: '巴蛇', d: '巴蛇食象：一條橫過整個畫面的大蛇，半徑 62，生命剩不到 20% 的小怪直接吞掉。', s: { dmg: 75, cd: 2.7, n: 1, big: 2.7, hop: 9, r: 34, ba: 6, br: 62, exe: .2 } } },
     },
-    rows: s => [['每口傷害', D(s.dmg * (s.big || 1))], ['每層毒', D1(s.dmg * s.pd) + '／0.5 秒'], s.big && ['身體每次', D(s.dmg * .4)], s.mist && ['毒霧每次', D(s.dmg * s.mist)], s.ba && ['巴蛇傷害', `${D(s.dmg * s.ba)}（半徑 ${D(s.br)}）`], ['數量', s.n + ' 條'], ['連咬', s.hop + ' 口'], ['冷卻', sec(s.cd)]],
+    rows: s => [['每口傷害', D(s.dmg * (s.big || 1))], ['纏住', '慢 30%，1 秒'], s.big && ['身體每次', D(s.dmg * .4)], s.mist && ['土浪', D(s.dmg * s.mist)], s.ba && ['巴蛇傷害', `${D(s.dmg * s.ba)}（半徑 ${D(s.br)}）`], ['數量', s.n + ' 條'], ['連咬', s.hop + ' 口'], ['冷卻', sec(s.cd)]],
     fig: s => [...Array.from({ length: Math.min(5, s.n) }, (_, i) => ['snake', 60 + (i % 3) * 20, (i - (Math.min(5, s.n) - 1) / 2) * .42, 250, s.big ? 9 : 4]), ['text', `每條連咬 ${s.hop} 口`]],
   },
   gu: {
-    n: '蠱盅', el: DU, ty: 'area', shape: '寄生', aim: '血量最高的敵人', need: 'qi', am: ['n', 1, '+1 隻'], range: 330, tick: .5,
+    n: '蠱盅', el: TU, ty: 'area', shape: '寄生', aim: '血量最高的敵人', need: 'qi', am: ['n', 1, '+1 隻'], range: 330, tick: .5,
     d: '把一隻蠱種進最壯的敵人身上，每 0.5 秒啃一口。宿主倒下時，蠱會炸開，再鑽進旁邊 2 個敵人的身體。',
     lv: { dmg: [13, 17, 22, 28, 36], cd: [3.2, 3.1, 3, 2.9, 2.8], n: [1, 1, 2, 2, 3], dur: [4, 4.2, 4.4, 4.7, 5], br: [54, 57, 60, 64, 70], pop: [2.4, 2.4, 2.4, 2.4, 2.4], sp: [2, 2, 2, 2, 2], gen: [2, 2, 2, 2, 2] },
     br: {
       a: { n: '養蠱', up: ['蠱多傳一代：最多傳 3 代。', '每次鑽進 3 個敵人，最多傳 4 代。'], lv: { sp: [2, 2, 3], gen: [3, 3, 4] }, evo: { n: '金蠶', d: '金蠶食錦如食葉：每傳一代，啃得更重 30%。被牠吃掉的敵人，有一成會掉出元寶。', s: { dmg: 42, sp: 3, gen: 5, grow: .3, gold: .1 } } },
-      b: { n: '爆蠱', up: ['時間到了宿主還沒倒下，蠱也會炸開。', '炸開的範圍再大三成，傷害加倍。'], lv: { ripe: [1, 1, 1], br: [66, 70, 92], pop: [2.8, 3, 5] }, evo: { n: '五毒珠', d: '一次種下六隻蠱；每次炸開都讓周圍的敵人疊 3 層毒。', s: { dmg: 46, n: 6, br: 100, pop: 5, pst: 3 } } },
+      b: { n: '爆蠱', up: ['時間到了宿主還沒倒下，蠱也會炸開。', '炸開的範圍再大三成，傷害加倍。'], lv: { ripe: [1, 1, 1], br: [66, 70, 92], pop: [2.8, 3, 5] }, evo: { n: '蠱王', d: '一次種下六隻蠱；每次炸開，周圍的敵人都會暈 0.5 秒。', s: { dmg: 46, n: 6, br: 100, pop: 5, pst: .5 } } },
     },
     rows: s => [['每口傷害', D(s.dmg)], ['每秒', D(s.dmg * 2)], ['炸開傷害', `${D(s.dmg * s.pop)}（半徑 ${D(s.br)}）`], ['一次種下', s.n + ' 隻'], ['炸開後鑽進', s.sp + ' 個敵人'], ['最多傳', s.gen + ' 代'], ['寄生', sec(s.dur)], ['冷卻', sec(s.cd)]],
     fig: s => [['circ', 150, 0, s.br, .22], ['line', 150, .6, 90, 3], ['line', 150, -.6, 90, 3], ['circ', 235, .4, s.br * .6, .12], ['circ', 235, -.4, s.br * .6, .12], ['dim', 150]],
   },
 });
 export const ARM_IDS = Object.keys(ARMS), STARTERS = ['jian', 'qiang', 'dao', 'gong', 'hulu', 'yuan', 'fu', 'zhu', 'qin', 'gun'];
-export const MAXLV = 5, TOPLV = 7, SLOTS = 6; // 6 級神兵、7 級絕世
+export const MAXLV = 5, TOPLV = 7, SLOTS = 7; // 五級之後升成神兵（6 級）；7 級的絕世只能靠兩把神兵融合
 
 /* ---------- 每一級 ----------
    舊寫法的 br.a、br.b 是兩條招式，現在全部都拿得到：
@@ -446,7 +446,7 @@ for (const id in ARMS) {
 }
 
 /* ---------- 合招 ----------
-   每件兵器至少屬於兩套。帶兩件：互相增幅；帶三件：每隔幾秒放一次大招；四件的套組湊滿，再強化一次。
+   大部分兵器屬於兩套以上。帶兩件：互相增幅；帶三件：每隔幾秒放一次大招；四件的套組湊滿，再強化一次。
    src 是典故的出處 */
 export const SETS = {
   sijue: { n: '近戰四絕', g: '絕', a: ['jian', 'qiang', 'ben', 'gun'], src: '刀、槍、劍、棍', pk: 1.354, t2: '其中一件出手時，其他幾件的冷卻各縮短 0.12 秒。', t3: ['千軍破', 14, '四道兵器的虛影輪流劈向前方，每一擊長 330，造成 650% 破墨威力的傷害。'], t4: '每 9 秒就放一次；放完之後 4 秒內，這四件的冷卻速度變成 1.6 倍。', cd4: 9 },
@@ -455,7 +455,6 @@ export const SETS = {
   nezha: { n: '三太子', g: '臂', a: ['quan', 'lun', 'ling', 'qiang'], src: '《封神演義》哪吒的乾坤圈、風火輪、混天綾、火尖槍', t2: '這幾件的範圍 +15%。', t3: ['三頭六臂', 15, '長出三頭六臂 4 秒，兩個分身跟著你一起出手，這幾件的冷卻速度變成 2.5 倍。'], t4: '三頭六臂延長到 6 秒，期間受到的傷害 −50%。', cd4: 14 },
   wolong: { n: '臥龍', g: '陣', a: ['deng', 'shan', 'qi'], src: '杜甫〈八陣圖〉「功蓋三分國，名成八陣圖」', pk: 3, t2: '這幾件的範圍 +12%，減速的敵人受到的傷害 +15%。', t3: ['八陣圖', 16, '八堆石頭圍成半徑 170 的陣，困住裡面的敵人 4 秒，每 0.5 秒造成 390% 破墨威力的傷害。'] },
   tiangong: { n: '天工', g: '匠', a: ['yuan', 'ying', 'feng'], src: '魯班的木鳶、偃師的木人、明代的火箭', pk: 2.2, t2: '這幾件的數量各 +1（一窩蜂 +3）。', t3: ['木牛流馬', 16, '三輛木牛流馬往前衝，撞開敵人，一路發射火箭，撞擊造成 1320%、每枚火箭 286% 破墨威力的傷害。'] },
-  wudu: { n: '五毒', g: '毒', a: ['zhen', 'she', 'gu'], src: '蛇、蠍、蜈蚣、壁虎、蟾蜍', pk: 2.5, t2: '每一層毒的傷害 +50%，每次多疊一層。', t3: ['萬毒噬心', 12, '引爆畫面上所有中毒的敵人，每個都炸開半徑 48，造成 850% 破墨威力的傷害。'] },
   sheri: { n: '射日奔月', g: '羿', a: ['gong', 'wu', 'yue'], src: '《淮南子》「羿請不死之藥於西王母，姮娥竊以奔月」', pk: 1.1, t2: '這幾件的貫穿 +2，爆擊傷害 +40%。', t3: ['九日俱落', 15, '九輪太陽一輪接一輪被射下來，落在敵人身上，各炸開半徑 78，造成 330% 破墨威力的傷害。'] },
   zhulin: { n: '竹林七賢', g: '賢', a: ['zhu', 'hulu', 'qin'], src: '《世說新語》「七人常集於竹林之下，肆意酣暢」', pk: 1.406, t2: '每秒回復 0.8 點生命，移動速度 +6%。', t3: ['竹林醉嘯', 14, '前方連長三排竹子，接著酒火順著風一路燒過去，每一下造成 450% 破墨威力的傷害。'] },
   fengyu: { n: '風雨雷電', g: '霆', a: ['shan', 'san', 'leigu', 'jing'], src: '風伯、雨師、雷公、電母', pk: 0.7917, t2: '打中腳下已經有顏色的敵人，這幾件的傷害 +30%。', t3: ['天威', 14, '連續劈下 12 道落雷，每道半徑 52，造成 190% 破墨威力的傷害。'], t4: '落雷變成 24 道，並掃掉畫面上所有的敵彈。', cd4: 14 },
@@ -479,11 +478,88 @@ export const SETS = {
 };
 export const SET_IDS = Object.keys(SETS), SETSOF = {}; for (const id of ARM_IDS) SETSOF[id] = SET_IDS.filter(k => SETS[k].a.includes(id));
 export const SETBONUS = .08;
+// 三件的大招：原本只吃破墨威力，後期比兵器本身還弱。現在整體乘上這個倍數，還會吃到「所有傷害」的加成
+export const SETK = 2.2;
+for (const k of SET_IDS) { const S = SETS[k], up = t => t.replace(/(\d+)% 破墨威力/g, (_, v) => Math.round(v * SETK / 10) * 10 + '% 破墨威力'); S.t3[2] = up(S.t3[2]); }
+
+/* ---------- 雙合 ----------
+   帶著兩件就成立，一對一對算，好幾對可以疊在一起。a 是主要得到好處的那件（另外加兩成傷害），b 是搭檔。
+   每一對都照兩件兵器本身的樣子設計，玩法分成這幾種：
+   next：b 出手之後的 w 秒內，a 的傷害 +p。      spawn：a 出手時，b 跟著再出一次（每 c 秒最多一次）。
+   echo：b 打中 a 的範圍裡的敵人，a 追加一擊。    haste：b 出手之後的 w 秒內，a 的冷卻快 p。
+   vs：a 打 on 狀態的敵人傷害 +p。               kill：a 打倒的敵人炸開 b 的墨，半徑 r。
+   react：a 先染、b 後破（a 的五行生 b 的五行）的破墨，威力 +p、範圍 +三成。
+   amt：a 的數量多 n 次。                        big：a 的範圍 +p。
+   兩件都升成神兵之後，可以把 b 融進 a，a 變成絕世 */
+export const DUO = [], DUOS = {};
+const duoAdd = (a, b, k, n, o, d) => { const key = [a, b].sort().join('+'); const q = { a, b, k, n, key, d, ...o }; DUO.push(q); (DUOS[key] ||= []).push(q); };
+// 第一版就有的幾對
+duoAdd('jian', 'qin', 'next', '琴心劍膽', { p: 1, w: 1.5 }, '「焦尾琴」彈完之後的 1.5 秒內，「青鋒劍」的傷害加倍');
+duoAdd('deng', 'jian', 'echo', '挑燈看劍', {}, '「青鋒劍」砍到孔明燈底下的敵人，燈會當場再炸一次');
+duoAdd('qin', 'qiang', 'spawn', '鐵騎突出', { c: 1.6 }, '「焦尾琴」每彈一次，「點鋼槍」跟著再刺一槍');
+duoAdd('qiang', 'yu', 'vs', '寒江獨釣', { p: .6, on: 'cold' }, '「點鋼槍」打被減速或凍住的敵人，傷害 +60%');
+duoAdd('yin', 'quan', 'spawn', '乾坤一擲', { c: 2 }, '「鎮山印」每砸一次，「乾坤圈」跟著再丟一輪');
+duoAdd('san', 'gong', 'block', '草船借箭', { c: .25 }, '「油紙傘」每擋下一顆子彈，「桑弧弓」就順手回射一箭');
+duoAdd('gong', 'feng', 'spawn', '萬箭齊發', { c: 2.4 }, '「桑弧弓」放箭時，「一窩蜂」一起齊射');
+duoAdd('chui', 'gong', 'spawn', '流星追月', { c: 1.4 }, '「流星錘」每甩一次，「桑弧弓」跟著射一輪');
+duoAdd('zhu', 'axe', 'echo', '勢如破竹', {}, '「開山斧」的地裂劈到竹子附近的敵人，竹子會當場炸開');
+duoAdd('yuan', 'yan', 'fish', '鳶飛魚躍', { c: .7 }, '「木鳶」飛過墨池，池裡躍出 3 條墨魚追著敵人咬；木鳶也沾墨變大三成');
+duoAdd('yin', 'yan', 'big', '畫地為牢', { p: .5, stun: 2 }, '「鎮山印」的範圍 +50%，定住敵人的時間加倍');
+duoAdd('yin', 'fu', 'spawn', '五雷轟頂', { c: 1.5 }, '「鎮山印」每砸一次，「五雷符」跟著丟出一輪雷符');
+duoAdd('lun', 'hulu', 'next', '火上澆油', { p: .8, w: 3 }, '「酒葫蘆」噴火之後的 3 秒內，「風火輪」的傷害 +80%');
+duoAdd('qi', 'hulu', 'echo', '煮酒手談', {}, '「酒葫蘆」的火燒到棋子附近，棋子會炸開');
+duoAdd('dao', 'san', 'haste', '斜風細雨', { p: 1, w: 2 }, '「油紙傘」撐開的時候，「柳葉刀」冷卻快一倍');
+// 五行相生的幾對：先染上的墨生後來那一筆，破墨威力 +80%、範圍 +30%
+duoAdd('gong', 'wu', 'react', '后羿射日', { p: .8 }, '「桑弧弓」染上木墨，「金烏羽」再燒過去，木生火的引火炸開威力 +80%');
+duoAdd('zhu', 'hulu', 'react', '竹葉青', { p: .8 }, '「破土竹」染上木墨，「酒葫蘆」一噴，木生火的引火炸開威力 +80%');
+duoAdd('qin', 'zhu', 'react', '竹林聽琴', { p: .8 }, '「焦尾琴」染上水墨，「破土竹」再冒出來，水生木的藤蔓纏身威力 +80%');
+duoAdd('axe', 'yue', 'react', '吳剛伐桂', { p: .8 }, '「開山斧」染上金墨，「殘月刃」再切過去，金生水的結冰威力 +80%');
+duoAdd('yin', 'zhong', 'react', '暮鼓晨鐘', { p: .8 }, '「鎮山印」染上土墨，「梵鐘」再響，土生金的破甲威力 +80%');
+// 盯著敵人身上的狀態
+duoAdd('ben', 'gun', 'vs', '乘勝追擊', { p: .6, on: 'stun' }, '「奔雷刀」打被打暈的敵人，傷害 +60%');
+duoAdd('teng', 'yin', 'vs', '鞭印相隨', { p: .6, on: 'stun' }, '「青藤鞭」打被鎮住的敵人，傷害 +60%');
+duoAdd('dao', 'zhen', 'vs', '飛刀點穴', { p: .7, on: 'xue' }, '「柳葉刀」打已經被點中兩穴以上的敵人，傷害 +70%');
+duoAdd('zhu', 'yu', 'vs', '雪壓青竹', { p: .5, on: 'cold' }, '「破土竹」打被減速或凍住的敵人，傷害 +50%');
+duoAdd('gun', 'jing', 'vs', '火眼金睛', { p: .5, on: 'vuln', x: 2 }, '「照妖鏡」照到的敵人破甲 2 秒（受到的傷害 +20%）；「齊眉棍」打破甲的敵人，傷害再 +50%');
+duoAdd('ling', 'teng', 'vs', '纏綿', { p: .8, on: 'root' }, '「紅綾」打被藤纏住的敵人，傷害 +80%');
+duoAdd('ying', 'gu', 'vs', '巫蠱之禍', { p: .7, on: 'para' }, '「皮影人」打身上養著蠱的敵人，傷害 +70%');
+duoAdd('dao', 'yu', 'vs', '易水寒', { p: .6, on: 'cold' }, '「柳葉刀」打被減速或凍住的敵人，傷害 +60%');
+// 搭檔一出手，這件就快起來
+duoAdd('bi', 'yan', 'haste', '研墨揮毫', { p: .5, w: 2.5 }, '「洗墨硯」潑墨之後的 2.5 秒內，「生花筆」冷卻快五成');
+duoAdd('ling', 'lun', 'haste', '風火綾', { p: .6, w: 2 }, '「風火輪」滾出去之後的 2 秒內，「紅綾」冷卻快六成');
+duoAdd('qiang', 'leigu', 'haste', '擂鼓催陣', { p: .6, w: 2 }, '「雷公鼓」敲過之後的 2 秒內，「點鋼槍」冷卻快六成');
+duoAdd('fan', 'ying', 'haste', '影隨魂動', { p: .5, w: 2.5 }, '「皮影人」出手之後的 2.5 秒內，「招魂幡」冷卻快五成');
+// 打倒的敵人炸開
+duoAdd('jian', 'fu', 'kill', '斬妖除魔', { r: 60, f: 1.6 }, '「青鋒劍」打倒的敵人，炸出一道雷符，半徑 60');
+duoAdd('jing', 'fan', 'kill', '照妖現形', { r: 64, f: 1.6 }, '「照妖鏡」照死的敵人，化成一團魂火炸開，半徑 64');
+duoAdd('she', 'zhong', 'kill', '金山寺鐘', { r: 70, f: 1.4 }, '「青蛇杖」咬死的敵人，在原地震出一聲鐘響，半徑 70');
+// 其他
+duoAdd('yuan', 'feng', 'spawn', '木鳶載火', { c: 3 }, '「木鳶」每丟一次，「一窩蜂」從鳶背上射出一輪');
+duoAdd('lun', 'wu', 'spawn', '十日並出', { c: 3 }, '「金烏羽」每次飛過天空，「風火輪」跟著再滾一次');
+duoAdd('deng', 'shan', 'big', '借東風', { p: .5 }, '「孔明燈」的爆炸範圍 +50%：鵝毛扇搧的風讓火燒得更旺');
+duoAdd('shan', 'leigu', 'spawn', '風助雷威', { c: 2.2 }, '「鵝毛扇」每搧一次，「雷公鼓」跟著落一輪雷');
+duoAdd('zhen', 'feng', 'amt', '梨花帶雨', { m: 2 }, '「梅花針」每次多射 2 根');
+duoAdd('quan', 'qiang', 'amt', '乾坤連環', { m: 2 }, '「乾坤圈」每次多丟 2 個');
+duoAdd('ben', 'hulu', 'next', '酒酣刀快', { p: .8, w: 3 }, '「酒葫蘆」噴火之後的 3 秒內，「奔雷刀」的傷害 +80%');
+duoAdd('chui', 'yin', 'next', '愚公移山', { p: .8, w: 2 }, '「鎮山印」砸下之後的 2 秒內，「流星錘」的傷害 +80%');
+export const DUOOF = {}; for (const q of DUO) for (const x of [q.a, q.b]) (DUOOF[x] ||= []).includes(q.key) || DUOOF[x].push(q.key);
+export const duoName = key => DUOS[key][0].n;
+export const duoText = q => `${q.d}；「${ARMS[q.a].n}」的傷害另外 +${Math.round(DUOK * 100)}%`;
+// 帶著的兵器之中，成立的雙合
+export const duosOn = ids => { const S = new Set(ids); return Object.keys(DUOS).filter(k => { const q = DUOS[k][0]; return S.has(q.a) && S.has(q.b); }); };
+// 兩把都是神兵、而且組成雙合，就能融合。融合之後 a 變成絕世，b 不再佔格子
+export const fuseOf = key => { const q = DUOS[key][0]; return q.top ? [q.top, q.top === q.a ? q.b : q.a] : [q.a, q.b]; };
+export const FUSEK = .3; // 融合之後兩把各加三成傷害
+export const DUOK = .2; // 每一對雙合，得到好處的那件另外加兩成傷害
+// 範圍 +50% 時要放大的數值：流星錘、青藤鞭放大的是打到的範圍，不是揮出去的距離，不然近身的敵人會打不到
+const BIGK = { chui: ['br'], teng: ['br', 'w'] };
 // 帶著這幾件時，每一套各有幾把
 export const setCount = ids => { const o = {}; for (const a of ids) for (const k of SETSOF[a] || []) o[k] = (o[k] || 0) + 1; return o; };
 const G2 = { kuang: { crit: .12 }, yaji: { area: .12, dur: .2 }, nezha: { area: .15 }, wolong: { area: .12 }, tiangong: { amt: 1 }, sheri: { pierce: 2, cx: .4 }, lihua: { cd: .1 }, nao: { cx: .5 }, guanghan: { dur: .25 }, fengqiao: { area: .15 }, leigudui: { cd: .1 }, yishan: { dmg: .15 } };
 // 這件兵器因為合招得到的加成：好幾套可以疊在一起
-export function setGain(id, cnt) { let o = null; for (const k of SETSOF[id] || []) { const n = cnt?.[k] || 0; if (n < 2) continue; o ||= { dmg: 0, area: 0, dur: 0, crit: 0, cx: 0, amt: 0, pierce: 0, cd: 0 }; o.dmg += SETBONUS * (n - 1); for (const q in G2[k]) o[q] += G2[k][q]; } return o; }
+export function setGain(id, cnt, own, fuse) { let o = null; const z = () => o ||= { dmg: 0, area: 0, dur: 0, crit: 0, cx: 0, amt: 0, pierce: 0, cd: 0 }; for (const k of SETSOF[id] || []) { const n = cnt?.[k] || 0; if (n < 2) continue; z(); o.dmg += SETBONUS * (n - 1); for (const q in G2[k]) o[q] += G2[k][q]; }
+  if (own) { const S = new Set(own); for (const q of DUO) if (q.a === id && S.has(q.b)) { z(); o.dmg += DUOK; if (q.k === 'amt') o.amt += q.m; else if (q.k === 'big') o.big = (o.big || 0) + q.p; else if (q.k === 'fish') o.big = (o.big || 0) + .3; } }
+  if (fuse && (fuse[id] || Object.values(fuse).includes(id))) { z(); o.dmg += FUSEK; } return o; }
 
 /* ---------- 數值 ---------- */
 // 這些欄位會跟著「所有傷害」與「攻擊範圍」一起變
@@ -492,7 +568,7 @@ const KD = ['dmg', 'ndmg', 'ldmg', 'edmg', 'dragon'], KA = ['r', 'len', 'w', 'br
 export function stat(id, lv, m, set) {
   const A = ARMS[id], L = Math.min(Math.max(1, lv), TOPLV), s = { cx: m?.cdmg ?? 2, ...A.L[L - 1] }, tn = TUNE[id]?.[L - 1] || 1; if (lv > MAXLV) s.ev = A.ord[0]; if (lv > MAXLV + 1) { s.ev = A.ord[1]; s.top = 1; } for (const k of KD) if (s[k]) s[k] = Math.max(1, Math.round(s[k] * tn));
   if (!m) return s; const area = m.area + (set?.area || 0), dur = m.dur + (set?.dur || 0), dmg = m.dmg * (1 + (set?.dmg || 0) + (m.arm_?.[id] || 0) + (m.ty_?.[A.ty] || 0) + (m.el_?.[A.el] || 0)); s.cx += set?.cx || 0; s.crit = set?.crit || 0;
-  for (const k of KD) if (s[k]) s[k] = Math.round(s[k] * dmg); if (s.cd) s.cd *= m.cd * (1 - (set?.cd || 0)) * (1 - (m.cd_?.[id] || 0)); for (const k of KA) if (s[k]) s[k] *= area; if (s.dur) s.dur *= dur;
+  for (const k of KD) if (s[k]) s[k] = Math.round(s[k] * dmg); if (s.cd) s.cd *= m.cd * (1 - (set?.cd || 0)) * (1 - (m.cd_?.[id] || 0)); for (const k of KA) if (s[k]) s[k] *= area; if (set?.big) for (const k of BIGK[id] || KA) if (s[k]) s[k] *= 1 + set.big; if (s.dur) s.dur *= dur;
   const n = m.amt + (set?.amt || 0); if (A.am && n) s[A.am[0]] = (s[A.am[0]] || 0) + A.am[1] * n; if (set?.pierce && s.pierce != null) s.pierce += set.pierce; return s;
 }
 export const armRows = (id, lv, m, set) => ARMS[id].rows(stat(id, lv, m, set)).filter(Boolean);

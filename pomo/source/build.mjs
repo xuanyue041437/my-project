@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const SITE = 'https://xuanyue041437.github.io/my-project/pomo/'; // 搬到別的網址時改這裡（只影響分享時的預覽圖）
-const NAME = '破墨', DESC = '水墨風格的類肉鴿生存遊戲。六張《山海經》地圖、三十隻首領、三十六件兵器、二十七套合招，手機打開就能玩。';
+const NAME = '破墨', DESC = '水墨風格的類肉鴿生存遊戲。六張《山海經》地圖、三十隻首領、三十六件兵器、二十六套合招、四十三對雙合，手機打開就能玩。';
 const SRC = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(SRC, '..');
 const hash = b => createHash('sha256').update(b).digest('hex').slice(0, 10), read = f => fs.readFileSync(path.join(OUT, f)), put = (f, s) => fs.writeFileSync(path.join(OUT, f), s);
 const swap = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('index.html 裡找不到（或不只一個）：' + a); return s.replace(a, () => b); };
