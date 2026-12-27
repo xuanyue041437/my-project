@@ -22,8 +22,8 @@ button:disabled{opacity:.4;cursor:default}.pri{background:var(--acc);color:var(-
 .gated>:not(#gate):not(dialog),.soc>:not(#shell):not(#social):not(dialog){display:none!important}
 #gate{min-height:100vh;display:grid;place-content:center;grid-template-columns:minmax(0,420px);padding:24px 16px}
 #gate h1{margin-bottom:6px}#gate p{color:var(--mute);font-size:15px}
-#gate form{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}#gate button{width:100%}#google{margin-top:18px}
-.or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:14px;margin-top:16px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+#gate form{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}#gate button{width:100%}
+
 .lnk{background:none;color:var(--acc);font-size:15px}.say{min-height:24px;color:var(--ink)!important}
 #shell{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px 16px 0;max-width:1720px;margin:auto}#who{margin-right:auto;font-weight:700;overflow-wrap:anywhere}
 #soc:not([data-n=""])[data-n]::after{content:attr(data-n);margin-left:6px;background:var(--acc);color:var(--onacc);border-radius:10px;padding:1px 7px;font-size:13px}
@@ -38,11 +38,9 @@ button:disabled{opacity:.4;cursor:default}.pri{background:var(--acc);color:var(-
 </style>
 <div id="gate">
 <div id="v-load"><h1>八學期課表規劃</h1><p id="load" role="status">讀取中…</p></div>
-<div id="v-login" hidden><h1>八學期課表規劃</h1><p>登入後，課表會跟著帳號走，換手機或電腦都在。</p>
-<button id="google" class="pri">用 Google 登入</button><div class="or">或用信箱和密碼</div>
+<div id="v-login" hidden><h1>八學期課表規劃</h1><p>登入後，課表會跟著帳號走，換手機或電腦都在。第一次使用時，填信箱並自己設一組至少 8 個字的密碼，再按「註冊新帳號」。</p>
 <form id="login"><label>信箱<input id="l-mail" type="email" autocomplete="username"></label><label>密碼<input id="l-pass" type="password" autocomplete="current-password"></label>
-<button type="submit" id="in">登入</button><button type="submit" id="join">註冊新帳號</button></form><button class="lnk" id="forgot">忘記密碼</button><p class="say" id="m-login" role="status"></p>
-<p>從 LINE 或 Instagram 點進來時，Google 登入可能會被擋，請改用 Safari 或 Chrome 開啟。</p></div>
+<button type="submit" id="in" class="pri">登入</button><button type="submit" id="join">註冊新帳號</button></form><button class="lnk" id="forgot">忘記密碼</button><p class="say" id="m-login" role="status"></p></div>
 <div id="v-setup" hidden><h1>取一個使用者名稱</h1><p>朋友會用這個名稱找到你，之後不能更改。</p>
 <form id="setup"><label>使用者名稱（英文、數字、底線）<input id="s-name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20"></label><label>入學學年（民國）<input id="s-year" type="number" inputmode="numeric" value="114"></label>
 <label>從哪裡開始<select id="s-tpl"><option value="blank">選清大系級，自動填入必修</option><option value="pme">動機系電控學程建議版</option></select></label><button type="submit" class="pri">開始使用</button></form><p class="say" id="m-setup" role="status"></p><button class="lnk" id="out0">換一個帳號</button></div>
@@ -459,4 +457,4 @@ const back=d=>{if(!d||d.view==null)return;view=d.view;zoom=d.zoom;cols=d.cols;dr
 hot?.ready?hot.ready(back):back(hot?.data);
 }
 if(!window.HOLD)boot();
-</script><script type="module" src="app.js"></script></body></html>
+</script><script type="module" src="app.js?v=2"></script></body></html>

@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { connectAuthEmulator, initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, browserPopupRedirectResolver, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser } from 'firebase/auth';
+import { connectAuthEmulator, initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser } from 'firebase/auth';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, query, where, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot } from 'firebase/firestore';
 
 const $ = i => document.getElementById(i);
@@ -12,13 +12,11 @@ const NAME = /^[a-z0-9_]{3,20}$/;
 const show = n => { for (const i of ['v-load', 'v-login', 'v-setup']) $(i).hidden = i !== n; $('gate').hidden = !n; $('shell').hidden = !!n; document.body.classList.toggle('gated', !!n); };
 const tell = (id, t) => { $(id).textContent = t; };
 const ERR = {
-  'auth/invalid-credential': '信箱或密碼不對。如果當初是用 Google 註冊，請按「用 Google 登入」。',
+  'auth/invalid-credential': '信箱或密碼不對。還沒有帳號的話，請按「註冊新帳號」。',
   'auth/wrong-password': '信箱或密碼不對。', 'auth/user-not-found': '信箱或密碼不對。',
   'auth/email-already-in-use': '這個信箱已經有帳號了，請直接登入。',
   'auth/weak-password': '密碼至少要 8 個字。', 'auth/password-does-not-meet-requirements': '密碼強度不夠，請換長一點的。',
   'auth/invalid-email': '信箱格式不對。', 'auth/too-many-requests': '試太多次了，請過幾分鐘再試。',
-  'auth/popup-blocked': '登入視窗被瀏覽器擋住了，請允許彈出視窗後再按一次。',
-  'auth/popup-closed-by-user': '登入視窗被關掉了，還沒有登入。', 'auth/cancelled-popup-request': '',
   'auth/unauthorized-domain': '這個網址還沒加進 Firebase 的授權網域，請看設定步驟第 6 步。',
   'auth/operation-not-allowed': '這種登入方式還沒在 Firebase 開啟，請看設定步驟第 2 步。',
   'auth/network-request-failed': '連不上網路，請檢查後再試。', 'permission-denied': '沒有權限，請確認安全規則已經貼上並發布。', 'unavailable': '連不上資料庫，請檢查網路。'
@@ -35,7 +33,7 @@ else start();
 function start() {
   show('v-load');
   const app = initializeApp(cfg);
-  auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence], popupRedirectResolver: browserPopupRedirectResolver });
+  auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
   auth.languageCode = 'zh-TW';
   db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
   if (window.__emu) connectAuthEmulator(auth, window.__emu, { disableWarnings: true });
@@ -51,7 +49,6 @@ function start() {
   });
 }
 const act = async (msg, f) => { tell(msg, '處理中…'); try { await f(); tell(msg, ''); } catch (e) { tell(msg, why(e)); } };
-$('google').onclick = () => act('m-login', () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return signInWithPopup(auth, p); });
 $('login').onsubmit = e => {
   e.preventDefault(); const m = $('l-mail').value.trim(), p = $('l-pass').value, isNew = e.submitter?.id === 'join';
   if (!m || !p) return tell('m-login', '請填信箱和密碼。');
