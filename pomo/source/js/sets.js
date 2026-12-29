@@ -1,4 +1,4 @@
-// 二十六套合招的大招，以及「打倒敵人時」會觸發的效果。傷害都用「破墨威力」計算
+// 合招「打倒敵人時」會觸發的效果。下面的 MOVE 是以前三件才放的大招，現在合招改成互融和齊發（game.js 的 trait、fired），這些暫時沒有用到
 import { hyp, TAU, angDiff, clamp, lerp } from './util.js';
 import { SETS, SETSOF, SETK, EL, JIN, MU, SHUI, HUO, TU, LEI, FENG, YIN, YANG, DU } from './data.js';
 import { fx, blast, strike, spirit, some, alive, nearest, through, INK } from './kit.js';
@@ -41,11 +41,10 @@ export const MOVE = {
   lanting(g, P) { const p = g.p, a = p.aim; put(g, { k: 'river', x: p.x, y: p.y, x0: p.x, y0: p.y, a, v: 330, life: 1.75, r: 44, dmg: P * 5.4, P: [], hs: new Set(), src: 'lanting', sg: g.rng.sign() }); g.A.splash(1); },
   zhongkui(g, P) { const p = g.p, a = p.aim, x = p.x + cos(a) * 74, y = p.y + sin(a) * 74; put(g, { k: 'kuishen', x, y, a, life: 1.55, src: 'zhongkui', f: cos(a) >= 0 ? 1 : -1 }); g.A.ghost?.(); g.A.drumf(1); for (let i = 0; i < 3; i++) g.later(.3 + i * .32, () => { const u = p.aim, X = p.x + cos(u) * 40, Y = p.y + sin(u) * 40; fx(g, 'pcut', { x: X, y: Y - 14, a: u, r: 190, H: 1.25, T: .4, flip: i % 2, big: 1 }); g.sector(X, Y, u, 1.25, 190, e => { if (g.exec(e, .25, 'zhongkui', { el: YIN })) return; g.hit(e, P * 4.2, 'zhongkui', { el: JIN, nocrit: 1, kb: 160, ka: u }); }); g.A.sword(1); g.R.shake(6); g.stop(.03); }); },
 };
-export const setCd = (g, k) => (SETS[k].t4 && g.sets[k] >= SETS[k].a.length ? SETS[k].cd4 : SETS[k].t3[1]) * (g.m.setcd || 1);
+export const setCd = () => Infinity; // 合招不再定時放大招
 export function setStep(g, dt) {
   if (g.bridge > 0) g.bridge -= dt; if (g.snowT > 0) g.snowT -= dt;
   if (g.link) { const L = g.link; L.t -= dt; L.acc += dt; if (L.acc >= .25) { L.acc -= .25; const d = Math.min(L.cap, L.pool * .05); L.pool = 0; if (d >= 1) { L.mute = 1; for (const e of seen(g, 30)) g.hit(e, d, 'wugu', { el: DU, tick: 1, nocrit: 1, mark: 0 }); L.mute = 0; } } if (L.t <= 0) g.link = null; }
-  if (g.mode === 'wave' || g.mode === 'boss') for (const k in g.sets) if (g.sets[k] >= 3) { const cd = setCd(g, k); g.set[k] = (g.set[k] ?? cd * .5) + dt; if (g.set[k] >= cd && !(g.setT > g.t) && (g.train || seen(g).length > 2 || g.boss)) { g.set[k] = 0; g.setT = g.t + 1.6; fx(g, 'setname', { ch: SETS[k].t3[0], x: g.p.x, y: g.p.y, T: 1.3 }); g.A.setmove?.(k); g.on.setmove?.(k); MOVE[k](g, g.pw * (g.m.setp || 1) * (SETS[k].pk || 1) * SETK * Math.max(1, g.m.dmg || 1), !!SETS[k].t4 && g.sets[k] >= SETS[k].a.length); } }
 }
 // 大招裡飛出去的東西
 export const STEPS = {

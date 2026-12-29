@@ -7,7 +7,8 @@ import { flung, gnaw, dashCut } from './arms2.js';
 import { floodStep } from './bosses2.js';
 import { foeStep, foeDie } from './foes.js';
 import { BOSS, waves } from './bosses.js';
-import { DUO, DUOS, duosOn, fuseOf } from './arsenal.js';
+import { DUO, DUOS, duosOn, fuseOf, TRAIT, TKIND } from './arsenal.js';
+import { inkLine, fx } from './kit.js';
 import { duoHit } from './duo.js';
 
 const CELL = 44, SLOTXY = [[0, 0], [0, -1], [1, -.4], [-1, -.4], [0, -2], [1, -1.4], [-1, -1.4], [0, -3], [1, -2.4], [-1, -2.4], [2, -.8], [-2, -.8], [2, -1.8], [-2, -1.8]];
@@ -38,6 +39,10 @@ export class Game {
     for (const q of DUO) { if (!r.arms[q.a] || !r.arms[q.b]) continue; const P = (m, k) => (m[k] ||= []).push(q);
       switch (q.k) { case 'echo': (this.eA[q.b] ||= []).push(q.a); this.eM.add(q.a); break; case 'next': P(this.dN, q.b); break; case 'spawn': P(this.dSp, q.a); break; case 'haste': P(this.dH, q.a); break; case 'vs': P(this.dV, q.a); if (q.x) (this.dE ||= {})[q.b] = q.x; break; case 'kill': P(this.dK, q.a); break;
         case 'react': this.dR[q.a + '|' + q.b] = q.p; break; case 'big': if (q.stun) this.dSt[q.a] = q.stun; break; case 'block': this.dB = q; break; case 'fish': this.dF = q; this.eM.add(q.b); break; } }
+    // 合招：三件以上互融（借彼此的招性），湊滿齊發（主將出手，其他跟著出手）
+    this.lend = {}; this.qf = {}; this.lt ||= {}; for (const k in C) { const S = SETS[k], n = C[k]; if (n < 3) continue; const H = S.a.filter(x => r.arms[x]);
+      for (const b of H) for (const L of H) if (L !== b && !(this.lend[b] ||= []).some(q => q.L === L)) this.lend[b].push({ L, k: TRAIT[L][0] });
+      if (n >= S.a.length) for (const x of H) if (x !== S.lead) (this.qf[S.lead] ||= []).push({ b: x, key: 'qf:' + k + ':' + x }); }
     this.fl = {}; for (const id of own) { this.s[id] = stat(id, r.arms[id], m, setGain(id, C, own, fu)); this.w[id] ||= { cd: .25 + Math.random() * .3 }; const f = {}; for (const k of SETSOF[id]) if (on(k)) f[k] = 1; this.fl[id] = f; } for (const id in this.w) if (!r.arms[id]) delete this.w[id];
     if (old && this.p && this.m.hp > old) this.p.hp += this.m.hp - old; this.pw = burst(r.lv, m.react);
   }
@@ -87,10 +92,28 @@ export class Game {
     if (o.kb && !e.boss && !e.noKb) { const a = o.ka ?? Math.atan2(e.y - (o.oy ?? p.y), e.x - (o.ox ?? p.x)), k = o.kb / e.m; e.kx += Math.cos(a) * k; e.ky += Math.sin(a) * k; } if (this.link && !this.link.mute && src !== 'wugu') this.link.pool += d; if (F?.yishan && o.stun) o.stun *= 1.5; if (o.lift && !e.boss) { this.stun(e, o.lift); e.lift = o.lift; e.liftT = o.lift; } else if (o.stun) this.stun(e, o.stun); if (o.slow) this.slow(e, o.slow, o.slowT || 1);
     if (o.el != null && o.mark !== 0 && !(T.hp <= 0)) this.dye(e, o.el, o.soft, src); else if (o.el != null && o.mark !== 0 && !(e.imm > 0)) { const Q = reactOf(e.mark, o.el); if (Q) this.react(e, o.el, Q, src); }
     if (e.bind > 0 && !o.bd) { let n = 0; for (const q of this.binds) if (q !== e && !q.dead && q.bind > 0 && n++ < 4) this.hit(q, d * .25, 'teng', { bd: 1, nocrit: 1, tick: 1 }); }
-    if (!o.tick) { this.A.hit(cr, bl); if (this.im < 5) { this.im++; this.fx.push({ k: 'im', x: e.x, y: e.y - Math.min(24, e.r * .8), a: o.ka ?? Math.atan2(e.y - (o.oy ?? p.y), e.x - (o.ox ?? p.x)), r: (cr ? 30 : 20) + Math.min(16, e.r * .5), el: o.el ?? -1, cr, bl, t: 0, T: cr ? .3 : .22, sd: this.rng.f() }); } } if (this.eM?.size && ARMS[src]) duoHit(this, e, T, src, d, o); if (T.hp <= 0 && !T.dead) this.kill(T, src, o); return d;
+    if (!o.tick) { this.A.hit(cr, bl); if (this.im < 5) { this.im++; this.fx.push({ k: 'im', x: e.x, y: e.y - Math.min(24, e.r * .8), a: o.ka ?? Math.atan2(e.y - (o.oy ?? p.y), e.x - (o.ox ?? p.x)), r: (cr ? 30 : 20) + Math.min(16, e.r * .5), el: o.el ?? -1, cr, bl, t: 0, T: cr ? .3 : .22, sd: this.rng.f() }); } } if (this.eM?.size && ARMS[src]) duoHit(this, e, T, src, d, o); if (this.lend?.[src] && !o.lend && !o.tick) this.trait(e, T, src, d); if (T.hp <= 0 && !T.dead) this.kill(T, src, o); return d;
+  }
+  // 互融：src 打中 e，用借來的招性再補一手。補出去的這一擊不會再觸發招性
+  trait(e, T, src, d) {
+    const t = this.t, R = this.rng, P = this.m.setp || 1, c = this.lt, p = this.p;
+    for (const q of this.lend[src]) { const K = TKIND[q.k], key = src + '|' + q.L; if (K.p < 1 && (c[key] > t || R.f() > K.p * P)) continue; const el = ARMS[q.L].el, O = { el, lend: 1, nocrit: 1 }, x = e.x, y = e.y, a = Math.atan2(y - p.y, x - p.x), D = Math.max(1, d * (K.k || 0));
+      switch (q.k) {
+        case 'line': c[key] = t + .25; this.later(.04, () => { inkLine(this, x, y, a, 170, 11, .45, EL[el].c); this.beam(x, y, a, 170, 24, f => { if (f !== e) this.hit(f, D, q.L, { ...O, dir: 1, ox: x, oy: y }); }); }); break;
+        case 'bounce': { c[key] = t + .2; let f = null, fd = 160; this.near(x, y, 160, (g2, dx, dy) => { const h = Math.hypot(dx, dy); if (g2 !== e && !g2.dead && h < fd) { fd = h; f = g2; } }); if (f) { inkLine(this, x, y, Math.atan2(f.y - y, f.x - x), fd, 8, .4, EL[el].c); this.later(.06, () => this.hit(f, D, q.L, O)); } break; }
+        case 'blast': c[key] = t + .25; this.later(.05, () => { this.boom(x, y, 44, el, .6); this.near(x, y, 44, f => this.hit(f, D, q.L, { ...O, kb: 60 })); }); break;
+        case 'slow': if (e.slowT > 0 || e.ice > 0) this.hit(e, D, q.L, { ...O, mark: 0 }); this.slow(e, .3, 1.5); break;
+        case 'stun': c[key] = t + .5; this.stun(e, .6); this.later(.03, () => { fx(this, 'ting', { x, y: y - 10, T: .25 }); this.hit(e, D, q.L, { ...O, kb: 80 }); }); break;
+        case 'bolt': c[key] = t + .3; this.later(.08, () => { fx(this, 'bolt', { x0: x + R.r(-40, 40), y0: this.cam.y - this.vh / 2 - 40, x1: x, y1: y, T: .35, r: 30, c: el }); this.near(x, y, 30, f => this.hit(f, Math.max(1, d * K.k), q.L, O)); }); break;
+        case 'push': if (!e.boss && !e.noKb) { const k = 240 / (e.m || 1); e.kx += Math.cos(a) * k; e.ky += Math.sin(a) * k; } this.hit(e, D, q.L, { ...O, mark: 0 }); break;
+        case 'root': c[key] = t + .5; e.root = Math.max(e.root || 0, 1); this.stun(e, .3); this.later(.05, () => this.hit(e, D, q.L, O)); break;
+        case 'ink': if (!(T.hp <= 0)) this.dye(e, el, 1, q.L); break;
+        case 'expose': e.vuln = Math.max(e.vuln || 0, 2); break;
+        case 'echo': c[key] = t + .2; this.later(.2, () => { if (!e.dead) { fx(this, 'ting', { x, y: y - 10, T: .25 }); this.hit(e, D, q.L, O); } }); break;
+      } }
   }
   // 雙合：a 打倒的敵人炸開 b 的墨
-  duoKill(e, src) { const K = this.dK?.[src]; if (!K || this.kT > this.t) return; this.kT = this.t + .05; for (const q of K) { const s = this.s[q.b]; if (!s) continue; const x = e.x, y = e.y, el = ARMS[q.b].el, dmg = Math.max(8, (s.dmg || 20) * q.f); this.later(.05, () => { this.boom(x, y, q.r, el, .8); this.near(x, y, q.r, f => this.hit(f, dmg, q.b, { el, nocrit: 1, kb: 80, tick: 1 })); }); } }
+  duoKill(e, src) { if (this.lend?.[src]?.some(q => q.k === 'heal') && !(this.lt.heal > this.t)) { this.lt.heal = this.t + 2; this.heal(1, 1); } const K = this.dK?.[src]; if (!K || this.kT > this.t) return; this.kT = this.t + .05; for (const q of K) { const s = this.s[q.b]; if (!s) continue; const x = e.x, y = e.y, el = ARMS[q.b].el, dmg = Math.max(8, (s.dmg || 20) * q.f); this.later(.05, () => { this.boom(x, y, q.r, el, .8); this.near(x, y, q.r, f => this.hit(f, dmg, q.b, { el, nocrit: 1, kb: 80, tick: 1 })); }); } }
   stun(e, t) { if (e.boss) { e.slowV = Math.max(e.slowV || 0, .3); e.slowT = Math.max(e.slowT || 0, t); } else { e.stun = Math.max(e.stun || 0, t); } }
   slow(e, v, t) { if (!(e.slowT > 0) || v >= e.slowV) { e.slowV = e.boss ? v * .4 : v; e.slowT = t; } }
   dye(e, el, soft, by) {
@@ -241,7 +264,7 @@ export class Game {
   // 雙合：兵器出手的那一刻。next 讓搭檔接下來變強，spawn 讓搭檔跟著出一次
   fired(id) {
     const t = this.t; this.lf[id] = t; for (const q of this.dN?.[id] || []) { const B = this.nx[q.a]; if (!(B?.t > t) || B.p <= q.p) this.nx[q.a] = { t: t + q.w, p: q.p }; }
-    if (this._sp) return; for (const q of this.dSp?.[id] || []) this.cast(q.b, q.key, q.c);
+    if (this._sp) return; for (const q of this.dSp?.[id] || []) this.cast(q.b, q.key, q.c); for (const q of this.qf?.[id] || []) this.cast(q.b, q.key, .3);
   }
   cast(b, key, c) { const t = this.t, F = FIRE[b], w = this.w[b], s = this.s[b]; if (!F || !w || !s || this.spT[key] > t) return; this.spT[key] = t + c; this._sp = 1; try { F(this, w, s); } finally { this._sp = 0; } this.lf[b] = t; }
   // 草船借箭：傘擋下子彈，弓回射

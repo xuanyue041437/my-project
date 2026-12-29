@@ -446,7 +446,7 @@ for (const id in ARMS) {
 }
 
 /* ---------- 合招 ----------
-   大部分兵器屬於兩套以上。帶兩件：互相增幅；帶三件：每隔幾秒放一次大招；四件的套組湊滿，再強化一次。
+   大部分兵器屬於兩套以上。帶兩件：互相增幅；帶三件：互相學會招性；湊滿：一起出手。
    src 是典故的出處 */
 export const SETS = {
   sijue: { n: '近戰四絕', g: '絕', a: ['jian', 'qiang', 'ben', 'gun'], src: '刀、槍、劍、棍', pk: 1.354, t2: '其中一件出手時，其他幾件的冷卻各縮短 0.12 秒。', t3: ['千軍破', 14, '四道兵器的虛影輪流劈向前方，每一擊長 330，造成 650% 破墨威力的傷害。'], t4: '每 9 秒就放一次；放完之後 4 秒內，這四件的冷卻速度變成 1.6 倍。', cd4: 9 },
@@ -478,9 +478,43 @@ export const SETS = {
 };
 export const SET_IDS = Object.keys(SETS), SETSOF = {}; for (const id of ARM_IDS) SETSOF[id] = SET_IDS.filter(k => SETS[k].a.includes(id));
 export const SETBONUS = .08;
-// 三件的大招：原本只吃破墨威力，後期比兵器本身還弱。現在整體乘上這個倍數，還會吃到「所有傷害」的加成
-export const SETK = 2.2;
-for (const k of SET_IDS) { const S = SETS[k], up = t => t.replace(/(\d+)% 破墨威力/g, (_, v) => Math.round(v * SETK / 10) * 10 + '% 破墨威力'); S.t3[2] = up(S.t3[2]); }
+export const SETK = 2.2; // 舊的大招倍數，現在只留給還沒改到的程式讀
+
+/* ---------- 合招的融合 ----------
+   不再是湊齊三件就多放一招。現在每件兵器都有一個「招性」，是它最有特色的地方：
+   三件以上「互融」：這一套裡帶著的兵器，會學到彼此的招性。劍學到孔明燈的火爆，打中時就有機會炸開。
+   湊滿「齊發」：冷卻最長的那件是主將，它一出手，其他幾件跟著一起出手，看起來就是一招。
+   借來的招性用原本那件兵器的墨色，所以一套裡五行不同，打出去就會自己破墨 */
+export const TRAIT = {
+  jian: ['line', '劍氣'], qiang: ['line', '穿刺'], gong: ['line', '貫穿'], axe: ['line', '地裂'],
+  dao: ['bounce', '飛刀'], quan: ['bounce', '彈圈'], yuan: ['bounce', '迴旋'], lun: ['bounce', '滾輪'], qi: ['bounce', '連線'],
+  deng: ['blast', '火爆'], feng: ['blast', '火藥'], wu: ['blast', '日炎'], hulu: ['blast', '噴火'], gu: ['blast', '爆蠱'],
+  yu: ['slow', '寒氣'], yue: ['slow', '月寒'], san: ['slow', '雨淋'], yan: ['slow', '墨沉'], she: ['slow', '纏咬'],
+  yin: ['stun', '鎮壓'], zhong: ['stun', '鐘震'], gun: ['stun', '擊暈'], zhu: ['stun', '破土'], zhen: ['stun', '點穴'],
+  fu: ['bolt', '引雷'], ben: ['bolt', '奔雷'], leigu: ['bolt', '落雷'], shan: ['push', '狂風'], chui: ['push', '重擊'],
+  teng: ['root', '藤纏'], ling: ['root', '綾縛'], qin: ['ink', '水墨'], bi: ['ink', '點染'], fan: ['heal', '收魂'], jing: ['expose', '照破'], ying: ['echo', '影擊'],
+};
+// 每種招性借過去之後做什麼：p 是機率，k 是傷害倍數（對這一擊）
+export const TKIND = {
+  line: { p: .3, k: .8, t: '打中時有三成機會，順著同一個方向再穿出一道，打到後面的敵人' },
+  bounce: { p: .35, k: .7, t: '打中時有三成五機會，彈向旁邊一個敵人' },
+  blast: { p: .3, k: .7, t: '打中時有三成機會炸開，半徑 44' },
+  slow: { p: 1, k: .25, t: '打中的敵人慢 30%，持續 1.5 秒；已經慢下來的敵人，這一擊再多 25% 傷害' },
+  stun: { p: .18, k: .8, t: '打中時有一成八機會重重一擊，把敵人定住 0.6 秒' },
+  bolt: { p: .2, k: 1.1, t: '打中時有兩成機會引下一道雷' },
+  push: { p: 1, k: .3, t: '打中的敵人被往外推開，再多 30% 傷害' },
+  root: { p: .2, k: .6, t: '打中時有兩成機會把敵人纏住 1 秒，勒出 60% 傷害' },
+  ink: { p: 1, t: '打中時順便染上它的墨色，更容易破墨' },
+  heal: { p: 1, t: '打倒敵人時回復 1 點生命，每 2 秒最多一次' },
+  expose: { p: 1, t: '打中的敵人破甲 2 秒，受到的傷害 +20%' },
+  echo: { p: .3, k: .6, t: '打中時有三成機會，影子 0.2 秒後再打一次' },
+};
+export const traitText = id => { const [k, n] = TRAIT[id]; return `「${n}」：${TKIND[k].t}`; };
+// 齊發的主將：冷卻最長、而且會自己出手的那件（寒玉佩是環身的光環，不會出手）
+export const leadOf = ids => ids.filter(x => ARMS[x].ty !== 'aura').sort((a, b) => ARMS[b].lv.cd[0] - ARMS[a].lv.cd[0])[0];
+for (const k of SET_IDS) { const S = SETS[k], L = leadOf(S.a); S.lead = L; S.t3 = [S.t3[0]]; delete S.t4; delete S.cd4;
+  S.mix = `帶著三件以上，這一套的兵器會學到彼此的招性：${S.a.map(x => `${ARMS[x].n}的「${TRAIT[x][1]}」`).join('、')}。`;
+  S.full = `湊滿 ${S.a.length} 件：「${ARMS[L].n}」一出手，其他幾件跟著一起出手。`; }
 
 /* ---------- 雙合 ----------
    帶著兩件就成立，一對一對算，好幾對可以疊在一起。a 是主要得到好處的那件（另外加兩成傷害），b 是搭檔。
