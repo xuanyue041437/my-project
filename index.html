@@ -634,8 +634,11 @@ const RN={};
 function fixCats(){const q=goal();if(!q||!ready)return;const pme=q.d=='動機系'&&q.y>=114,cls=clsOf();let must=RN[cls];
   if(pme)must=new Set(PMEREQ.flatMap(x=>x[0].split('/').map(nk)));
   else if(!must){if(cls&&!(cls in RN)){RN[cls]=null;needList(q).then(L=>{RN[cls]=new Set(L.flatMap(x=>x[0].map(nk)));draw()}).catch(()=>{delete RN[cls]})}return}
+  /* 同一門必修已經有排時段的課，就拿掉沒有時段的預留格；微積分 A、B 視為同一門 */
+  const same={};if(pme)for(const x of PMEREQ)for(const n of x[0].split('/'))same[nk(n)]=nk(x[0].split('/')[0]);const key=n=>same[nk(n)]||nk(n),full=new Set(S.flat().filter(c=>!c.tmp&&c.slots).map(c=>key(c.name)));
+  S=S.map((l,s)=>locked(s)?l:l.filter(c=>!(c.cls&&!c.src&&!c.slots&&c.cat=='dept'&&full.has(key(c.name)))));
   const seen=new Set,set=(c,cat)=>{if(c.cat!=cat)c.cat=cat};
-  for(const l of S)for(const c of l){const k=nk(c.name);if(!c.tmp&&+c.cr&&must.has(k)&&!seen.has(k)&&/^(free|prog|dept)$/.test(c.cat)){seen.add(k);set(c,'dept')}}
+  for(const l of S)for(const c of l){const k=nk(c.name);if(!c.tmp&&+c.cr&&must.has(k)&&!seen.has(key(k))&&/^(free|prog|dept)$/.test(c.cat)){seen.add(key(k));set(c,'dept')}}
   if(!pme)return;
   /* 物理五選二：先用普通物理，不夠再用工程光學、電磁學、近代物理導論；多的還給學程或選修 */
   const P2=PICK2.map(nk),all=[];S.forEach((l,s)=>l.forEach(c=>{const k=nk(c.name);if(!c.tmp&&+c.cr&&P2.includes(k)&&/^(free|prog|dept)$/.test(c.cat)&&!all.some(x=>x.k==k))all.push({c,k,s})}));
