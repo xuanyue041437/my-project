@@ -16,13 +16,13 @@ button{min-height:44px;border:0;border-radius:12px;background:var(--cell);paddin
 button:disabled{opacity:.4;cursor:default}.pri{background:var(--acc);color:var(--onacc);font-weight:500}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><script>window.HOLD=1;window.COURSE_API="https://api.nthusa.tw";document.documentElement.className="js"</script><script src="config.js?v=3"></script></head><body class="gated">
+</style><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%274%27 fill=%27%237440a3%27/%3E%3Cpath d=%27M4 5h3v3H4zm5 3h3v4H9z%27 fill=%27%23fff%27/%3E%3C/svg%3E"><script>window.HOLD=1;window.COURSE_API="https://api.nthusa.tw";document.documentElement.className="js"</script><script src="config.js?v=4"></script></head><body class="gated">
 <style>
 [hidden]{display:none!important}
 .gated>:not(#gate):not(dialog),.soc>:not(#shell):not(#social):not(dialog){display:none!important}
 #gate{min-height:100vh;display:grid;place-content:center;grid-template-columns:minmax(0,420px);padding:24px 16px}
 #gate h1{margin-bottom:6px}#gate p{color:var(--mute);font-size:15px}
-#gate form{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}#gate button{width:100%}
+#gate h2{font-size:19px;margin:16px 0 0}#v-try{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}#v-try button{margin-top:10px}.err{color:var(--warn)!important}#gate form{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}#gate button{width:100%}
 
 .lnk{background:none;color:var(--acc);font-size:15px}.say{min-height:24px;color:var(--ink)!important}
 #shell{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px 16px 0;max-width:1720px;margin:auto}#who{margin-right:auto;font-weight:700;overflow-wrap:anywhere}
@@ -38,12 +38,16 @@ button:disabled{opacity:.4;cursor:default}.pri{background:var(--acc);color:var(-
 </style>
 <div id="gate">
 <div id="v-load"><h1>八學期課表規劃</h1><p id="load" role="status">讀取中…</p></div>
-<div id="v-login" hidden><h1>八學期課表規劃</h1><p>登入後，課表會跟著帳號走，換手機或電腦都在。第一次使用時，填信箱並自己設一組至少 8 個字的密碼，再按「註冊新帳號」。</p>
-<form id="login"><label>信箱<input id="l-mail" type="email" autocomplete="username"></label><label>密碼<input id="l-pass" type="password" autocomplete="current-password"></label>
-<button type="submit" id="in" class="pri">登入</button><button type="submit" id="join">註冊新帳號</button></form><button class="lnk" id="forgot">忘記密碼</button><p class="say" id="m-login" role="status"></p></div>
+<div id="v-login" hidden><h1>八學期課表規劃</h1><p id="l-sub">登入後，課表會跟著帳號走，換手機或電腦都在。</p>
+<h2 id="l-h">登入</h2>
+<form id="login" method="post"><label>信箱<input id="l-mail" type="email" autocomplete="username" required></label><label>密碼<input id="l-pass" type="password" autocomplete="current-password" aria-describedby="l-rule" required></label>
+<p id="l-rule" hidden>至少 8 個字，不能和信箱相同，也不要直接用學號。</p><label class="ck"><input id="l-see" type="checkbox">顯示密碼</label>
+<p class="say" id="m-login" role="alert"></p><button type="submit" id="in" class="pri">登入</button></form>
+<button class="lnk" id="mode" type="button">第一次使用？註冊新帳號</button><button class="lnk" id="forgot" type="button">忘記密碼</button>
+<div id="v-try"><p id="t-note">想先看看？不用帳號也能用全部的排課功能，課表只存在這個瀏覽器，之後註冊會自動帶進帳號。</p><button id="try" type="button">不登入，直接試用</button></div></div>
 <div id="v-setup" hidden><h1>取一個使用者名稱</h1><p>朋友會用這個名稱找到你，之後不能更改。</p>
 <form id="setup"><label>使用者名稱（英文、數字、底線）<input id="s-name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20"></label><label>入學學年（民國）<input id="s-year" type="number" inputmode="numeric" value="114"></label>
-<label>從哪裡開始<select id="s-tpl"><option value="blank">選清大系級，自動填入必修</option><option value="pme">動機系電控學程建議版</option></select></label><button type="submit" class="pri">開始使用</button></form><p class="say" id="m-setup" role="status"></p><button class="lnk" id="out0">換一個帳號</button></div>
+<label id="s-tl">從哪裡開始<select id="s-tpl"><option value="blank">選清大系級，自動填入必修</option><option value="pme">動機系電控學程建議版</option></select></label><p id="s-guest" hidden>你試用時排的課表會一起帶進帳號。</p><button type="submit" class="pri">開始使用</button></form><p class="say" id="m-setup" role="status"></p><button class="lnk" id="out0">換一個帳號</button></div>
 </div>
 <div id="shell" hidden><span id="who"></span><button id="soc" data-n="">好友與空堂</button><button id="out">登出</button></div>
 <div id="social" hidden>
@@ -65,7 +69,8 @@ header{padding-block:20px 10px;display:flex;flex-wrap:wrap;gap:8px 24px;align-it
 <div class="wrap">
 <header><h1>八學期課表規劃<span id="clsn"></span></h1><p id="sum"></p></header>
 <div class="tabs scroll" id="tabs"></div>
-<div class="tools"><button id="cls" class="pri">選系級</button><button id="fd" class="pri">找課</button><button id="ac" class="pri">加行程</button><button id="rq" class="pri">畢業條件</button><button id="eb" aria-pressed="false">放入選修</button><button id="gb" aria-pressed="false">填滿空堂</button></div>
+<div class="tools"><button id="cls" class="pri">選系級</button><button id="fd" class="pri">找課</button><button id="ac" class="pri">加行程</button><button id="rq" class="pri">畢業條件</button><button id="eb" aria-pressed="false">放入選修</button><button id="gb" aria-pressed="false">填滿空堂</button><button id="wl0">想修清單</button><button id="im0">批次匯入</button></div>
+<div id="gimp" hidden><p>這個瀏覽器裡有一份試用時排的課表。</p><button id="g-y">換成試用的課表</button><button id="g-n">不用，刪掉試用版</button></div>
 <div id="news" hidden><h2 id="nh"></h2><ul id="nl"></ul><div class="act"><button id="nd">刪除所有找不到的課</button><button id="no2">異動都知道了</button></div></div>
 <div id="tmpb" hidden><p id="tmpt"></p><button id="tmpv">先隱藏</button><button id="tmpo">全部轉正式</button><button id="tmpx">全部刪除</button></div>
 <div id="cand" hidden><p id="ct"></p><label>用哪一類填<select id="gf"><option value="">通識（全部）</option><option value="zh">大學中文</option><option value="en">英文</option><option value="pe">體育</option><option value="核">核心通識（全部向度）</option><option value="1">核通向度 1</option><option value="2">核通向度 2</option><option value="3">核通向度 3</option><option value="4">核通向度 4</option><option value="人">人文</option><option value="社">社會</option><option value="自">自然</option></select></label><button id="all">看清單</button><button id="unh" hidden></button><span id="imp0"><button id="imp">載入課程檔</button></span><input type="file" id="cf" hidden></div>
@@ -89,6 +94,9 @@ header{padding-block:20px 10px;display:flex;flex-wrap:wrap;gap:8px 24px;align-it
 .blk.cand{border:1.5px solid #3f7d57;background:repeating-linear-gradient(135deg,#e3f3e8 0 7px,#cde8d6 7px 12px);cursor:pointer;z-index:0}.blk.cand.g{border-color:#8a8434;background:repeating-linear-gradient(135deg,#f6f4d8 0 7px,#eae6b4 7px 12px)}
 .blk.tmp{opacity:.72;border:2px dotted #1b191e;background-image:repeating-linear-gradient(45deg,#ffffff70 0 4px,transparent 4px 9px)!important}.tray .tmp{border:2px dotted #1b191e;opacity:.8}#tmpb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px dotted var(--mute);border-radius:14px;padding:10px 12px;margin-block:4px}#tmpb p{flex:1 1 240px;font-size:15px;margin:0}#ll .lbt{flex:none;display:grid;gap:6px;width:6.5em}#ll .lbt button{max-width:none;width:100%}
 button.bar{width:100%;background:none;border-radius:8px;padding:5px 0;min-height:44px;text-align:left;font-size:15px}button.bar:hover{background:var(--cell)}
+.sb{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}.sb button{min-height:40px;font-size:14px}.sb [aria-pressed=true]{background:var(--acc);color:var(--onacc)}.sf{margin:0 0 4px;font-size:13px;color:var(--mute)}.lb2{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.lb2 button{padding:0 2px!important;font-size:14px}
+#gimp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--acc);border-radius:14px;padding:10px 12px;margin-block:6px}#gimp p{flex:1 1 220px;margin:0}
+#sd,#md{max-height:92%;overflow:hidden}#sd[open],#md[open]{display:flex;flex-direction:column;gap:10px}#sd h2,#md h2,#md p{margin:0}#sf{display:grid;grid-template-columns:1fr 5em auto;gap:8px;align-items:end}#sl,#m-p{list-style:none;margin:0;padding:0;overflow-y:auto}#sl li,#m-p li{padding:9px 0;border-bottom:1px solid var(--line);display:grid;gap:3px}#sl select{width:auto;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px}#m-t{width:100%;min-height:150px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:15px/1.6 ui-monospace,monospace;padding:10px}#m-p{flex:1 1 120px}
 .blk .rs{position:absolute;inset:auto 0 0;height:10px;cursor:ns-resize}
 .ghost{position:absolute;left:0;right:0;background:color-mix(in srgb,var(--acc) 45%,transparent);border:2px solid var(--acc);border-radius:6px;z-index:5;pointer-events:none}
 .tray{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tray button{min-height:30px;padding:2px 9px;border-radius:8px;font-size:13px;color:#1b191e;line-height:1.3}
@@ -140,6 +148,7 @@ label{font-size:14px;color:var(--mute);display:block}label input:not([type=check
 <label class="co">類別<select id="f-cat"></select></label><label class="co" id="f-gl">通識是哪一種<select id="f-ge"></select></label>
 <label>學期<select id="f-sem"></select></label>
 <label class="ck"><input id="f-est" type="checkbox">時段還沒確定</label><label class="ck w"><input id="f-tmp" type="checkbox">放在暫時課表（不算學分和衝堂）</label>
+<label class="w co">其他可選時段（用 / 分開，例如 T5T6T7T8/R5R6R7R8）<input id="f-alt" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="w chips co" id="al"></div><label class="co">哪一校的課<select id="f-sch"><option value="">清大</option><option value="nycu">陽明交大</option></select></label><p class="w small co" id="f-sn" hidden style="margin:0">兩校節次代碼相同，照填就好。交大中午 n 節是 12:20 到 13:10，比清大晚 10 分鐘。跨校選課要另外申請，能不能算進畢業學分由系所認定。</p>
 <div class="w" id="sw" role="group" aria-label="顏色"></div>
 <p class="w" id="clash"></p>
 <div class="w act"><button type="submit" class="pri">儲存</button><button type="button" id="del">刪除</button><button type="button" id="dup">複製一份</button><button type="button" id="no">取消</button></div>
@@ -157,6 +166,8 @@ label{font-size:14px;color:var(--mute);display:block}label input:not([type=check
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--cell);text-decoration:none}
 </style>
 <style>#wd{max-height:88%;overflow:hidden}#wd[open]{display:flex;flex-direction:column;gap:10px}#wd h2{margin:0}#wb{overflow-y:auto;display:grid;gap:12px;align-content:start}#wb p{margin:0}.wq{font-size:17px}#wb .ms button{border:1.5px dashed var(--mute);background:none;min-height:40px;font-size:14px}.wl{list-style:none;margin:0;padding:0}.wl li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}.wl span+span{color:var(--mute);flex:none}</style>
+<dialog id="sd" aria-label="想修清單"><div class="lh"><h2 tabindex="-1" autofocus style="outline:none">想修清單</h2><button id="sx">關閉</button></div><p class="small" style="margin:0">還沒決定哪個學期修的課先放這裡，不算學分。</p><form id="sf"><label>課名<input id="s-n" autocomplete="off"></label><label>學分<input id="s-c" type="number" min="0" max="12" value="3" inputmode="numeric"></label><button class="pri">加入</button></form><p id="sm" class="small" role="status" style="margin:0"></p><ul id="sl"></ul></dialog>
+<dialog id="md" aria-label="批次匯入"><div class="lh"><h2 tabindex="-1" autofocus style="outline:none">批次匯入</h2><button id="mx">關閉</button></div><p>每門課一行：學期,課名,學分,時段,類別,備註。也可以直接從試算表複製貼上。</p><p>手上是課表圖片的話，先複製轉換說明，和圖片一起貼給 AI，再把結果貼回來。</p><button id="m-h">複製給 AI 的轉換說明</button><p id="m-m" class="small" role="status"></p><textarea id="m-t" aria-label="課程文字" spellcheck="false" placeholder="大三上,創新工程設計,3,M7M8R7,選修&#10;大三上,系統動態分析,3,R7R8R9,學程,暫時&#10;想修,美學,3"></textarea><label class="ck"><input id="m-c" type="checkbox">先清空有出現的學期，再匯入</label><button id="m-go" class="pri" disabled>匯入</button><ul id="m-p"></ul></dialog>
 <dialog id="wd" aria-label="還缺什麼"><div class="lh"><h2 id="wt" tabindex="-1" autofocus style="outline:none"></h2><button id="wx">關閉</button></div><div id="wb"></div></dialog>
 <dialog id="rd" aria-label="畢業條件"><div class="lh"><h2 tabindex="-1" autofocus style="outline:none">畢業條件</h2><button id="rx">關閉</button></div><div id="rb">
 <div id="r-none"><p style="margin-bottom:10px">先選系級，才知道要用哪一張學分表。</p><button class="pri" id="r-cls">選系級</button></div>
@@ -186,7 +197,7 @@ let uid=0;const nid=()=>'c'+Date.now().toString(36)+(uid++).toString(36);
 const plan=()=>(CFG.tpl?RAW:SEM.map(()=>[])).map((l,s)=>l.map((r,i)=>({id:'p'+s+'-'+i,name:r[0],cr:r[1],cat:r[2],slots:r[3],note:r[4],est:!!r[5],col:''})));
 const clone=x=>JSON.parse(JSON.stringify(x));
 let S=plan(),view=-1,zoom=0,cols=innerWidth<800?2:4,ready=false,db=null,un=[],re=[],cur=null,curSem=0,col='',edited=false;
-const parse=t=>{const o=[],r=/([MTWRFSU])([1-9nabcd])/g;let m;const q=String(t||'').replace(/\s/g,'').replace(/[mtwrfsu]/g,c=>c.toUpperCase()).replace(/N/g,'n').replace(/[ABCD]/g,c=>c.toLowerCase());while(m=r.exec(q)){const k=[D.indexOf(m[1]),P.indexOf(m[2])];if(!o.some(z=>z[0]==k[0]&&z[1]==k[1]))o.push(k)}return o.sort((a,b)=>a[0]-b[0]||a[1]-b[1])};
+const parse=t=>{const o=[],r=/([MTWRFSU])([1-9nabcd]+)/g;let m;const q=String(t||'').replace(/\s/g,'').replace(/[mtwrfsu]/g,c=>c.toUpperCase()).replace(/N/g,'n').replace(/[ABCD]/g,c=>c.toLowerCase());while(m=r.exec(q))for(const p of m[2]){const k=[D.indexOf(m[1]),P.indexOf(p)];if(!o.some(z=>z[0]==k[0]&&z[1]==k[1]))o.push(k)}return o.sort((a,b)=>a[0]-b[0]||a[1]-b[1])};
 const code=a=>[...a].sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(z=>D[z[0]]+P[z[1]]).join('');
 const runs=c=>{const o=[];for(const[d,p]of parse(c.slots)){const l=o.at(-1);if(l&&l.d==d&&l.p+l.n==p)l.n++;else o.push({c,d,p,n:1})}return o};
 const colour=c=>COL.includes(c.col)?c.col:(CAT[c.cat]||CAT.zero)[2];
@@ -197,13 +208,13 @@ function dayHTML(list,d,cs=[]){
   const b=[...list.filter(c=>showT||!c.tmp).flatMap(runs).filter(r=>r.d==d),...cs.filter(k=>k.d==d).map(k=>({k,d,p:k.p,n:k.e-k.p}))].sort((a,b)=>a.p-b.p||b.n-a.n);
   let out='',g=[],end=-1;
   const flush=()=>{const lanes=[];for(const r of g){let i=lanes.findIndex(e=>e<=r.p);if(i<0)i=lanes.push(0)-1;lanes[i]=r.p+r.n;r.l=i}
-    for(const r of g){const w=100/lanes.length,at_=`style="top:calc(var(--h)*${r.p});height:calc(var(--h)*${r.n} - 2px);left:${r.l*w}%;width:${w}%"`;if(r.k){const q=[...r.k.rows],i=CL.push(r.k)-1;out+=`<div class="blk cand ${r.k.kind=='e'?'':'g'}" data-k="${i}" ${at_}><b>${q.length==1?esc(q[0][1]):((KN[r.k.kind]||'選修')+' ')+q.length+' 門'}</b>${r.n>1?`<i>${esc(q.length==1?q[0][4]:q.slice(0,3).map(x=>x[1]).join('、'))}</i>`:''}</div>`;continue}out+=`<div class="blk${r.c.est?' est':''}${r.c.gone?' gone':r.c.upd?' upd':''}${r.c.tmp?' tmp':g.some(x=>x!=r&&!x.k&&!x.c.tmp&&x.p<r.p+r.n&&r.p<x.p+x.n)?' hit':''}" data-id="${esc(r.c.id)}" data-p="${r.p}" data-n="${r.n}" style="top:calc(var(--h)*${r.p});height:calc(var(--h)*${r.n} - 2px);left:${r.l*w}%;width:${w}%;background:${colour(r.c)}"><b>${r.c.tmp?'暫｜':''}${esc(r.c.name||'未命名')}</b>${r.c.note&&r.n>1?`<i>${esc(r.c.note)}</i>`:''}<span class="rs"></span></div>`}g=[]};
+    for(const r of g){const w=100/lanes.length,at_=`style="top:calc(var(--h)*${r.p});height:calc(var(--h)*${r.n} - 2px);left:${r.l*w}%;width:${w}%"`;if(r.k){const q=[...r.k.rows],i=CL.push(r.k)-1;out+=`<div class="blk cand ${r.k.kind=='e'?'':'g'}" data-k="${i}" ${at_}><b>${q.length==1?esc(q[0][1]):((KN[r.k.kind]||'選修')+' ')+q.length+' 門'}</b>${r.n>1?`<i>${esc(q.length==1?q[0][4]:q.slice(0,3).map(x=>x[1]).join('、'))}</i>`:''}</div>`;continue}out+=`<div class="blk${r.c.est?' est':''}${r.c.gone?' gone':r.c.upd?' upd':''}${r.c.tmp?' tmp':g.some(x=>x!=r&&!x.k&&!x.c.tmp&&x.p<r.p+r.n&&r.p<x.p+x.n)?' hit':''}" data-id="${esc(r.c.id)}" data-p="${r.p}" data-n="${r.n}" style="top:calc(var(--h)*${r.p});height:calc(var(--h)*${r.n} - 2px);left:${r.l*w}%;width:${w}%;background:${colour(r.c)}"><b>${r.c.tmp?'暫｜':''}${r.c.sch?'交大｜':''}${esc(r.c.name||'未命名')}${r.c.alt?.length?' ⇄':''}</b>${r.c.note&&r.n>1?`<i>${esc(r.c.note)}</i>`:''}<span class="rs"></span></div>`}g=[]};
   for(const r of b){if(r.p>=end)flush();g.push(r);end=Math.max(g.length==1?0:end,r.p+r.n)}flush();return out}
 function card(s,one){
-  const cs=clusters(s),l=S[s],t=total(l),min=s<6?16:9,off=s>NOW&&(t<min||t>25);
-  return `<section class="card ${one?'one':'ov'}" data-s="${s}"><h3>${SEM[s]}<span class="${off?'bad':''}">${YR[s]}　${t} 學分${off?(t<min?`（低於 ${min}）`:'（超過 25）'):''}</span></h3><div class="${one?'scroll':''}"><div class="tt"><div class="hd per"></div>${[...DN].map(x=>`<div class="hd">${one?'週':''}${x}</div>`).join('')}<div class="per">${[...P].map((p,i)=>`<div><b>${p}</b>${one?TM[i]:''}</div>`).join('')}</div>${[...D].map((_,d)=>`<div class="day" data-d="${d}">${dayHTML(l,d,cs)}</div>`).join('')}</div></div><div class="tray">${l.filter(c=>!parse(c.slots).length&&(showT||!c.tmp)).map(c=>`<button ${c.tmp?'class="tmp" ':''}data-id="${esc(c.id)}" style="background:${colour(c)}">${c.gone?'停開？':c.upd?'● ':''}${esc(c.name||'未命名')}${+c.cr?` ${+c.cr}`:''}</button>`).join('')}${one?'<button data-new style="background:var(--cell);color:var(--ink)">＋ 新增課程</button>':''}</div></section>`}
+  const cs=clusters(s),l=S[s],t=total(l),min=s<6?16:9,ab=away(s),hc=hits(s),off=s>NOW&&!ab&&(t<min||t>25);
+  return `<section class="card ${one?'one':'ov'}" data-s="${s}"><h3>${SEM[s]}<span class="${off?'bad':''}">${YR[s]}　${t} 學分${off?(t<min?`（低於 ${min}）`:'（超過 25）'):''}</span></h3>${ab||locked(s)||hc.length?`<p class="sf">${[locked(s)?'已鎖定':'',ab?'出國交換，不檢查學分下限':'',hc.length?`<b class="warn">衝堂 ${hc.join(' ')}</b>`:''].filter(Boolean).join('　')}</p>`:''}${one?semBar(s):''}<div class="${one?'scroll':''}"><div class="tt"><div class="hd per"></div>${[...DN].map(x=>`<div class="hd">${one?'週':''}${x}</div>`).join('')}<div class="per">${[...P].map((p,i)=>`<div><b>${p}</b>${one?TM[i]:''}</div>`).join('')}</div>${[...D].map((_,d)=>`<div class="day" data-d="${d}">${dayHTML(l,d,cs)}</div>`).join('')}</div></div><div class="tray">${l.filter(c=>!parse(c.slots).length&&(showT||!c.tmp)).map(c=>`<button ${c.tmp?'class="tmp" ':''}data-id="${esc(c.id)}" style="background:${colour(c)}">${c.gone?'停開？':c.upd?'● ':''}${esc(c.name||'未命名')}${+c.cr?` ${+c.cr}`:''}</button>`).join('')}${one?'<button data-new style="background:var(--cell);color:var(--ink)">＋ 新增課程</button>':''}</div></section>`}
 function draw(){
-  CL=[];const cl=clsOf(),pl=cl?.split('|');start(pl?+pl[1]:CFG.start);$('clsn').textContent=pl?`${pl[1]} ${pl[0]}${pl[2]?' '+secName(pl[0],pl[2]):''}`:'';bar();news();
+  fixCats();CL=[];const cl=clsOf(),pl=cl?.split('|');start(pl?+pl[1]:CFG.start);$('clsn').textContent=pl?`${pl[1]} ${pl[0]}${pl[2]?' '+secName(pl[0],pl[2]):''}`:'';bar();news();
   const g=$('grid'),W=$('board').clientWidth-32,sx=$('board').scrollLeft;
   if(view<0){const w=Math.max((W-14*(cols-1))/cols,0),cw=zoom?Math.max(w,[0,280,420,600][zoom]):w;
     g.style.gridTemplateColumns=`repeat(${cols},${cw}px)`;
@@ -230,18 +241,20 @@ function draw(){
     return line(n,c,a,b,q,k)+(k=='ge'?geHTML():'')}).join('')+(RQ.x.length?`<h3 class="xt">加修</h3>${reqBars()}<p class="small">連加修一起，預估至少要修 ${guess(Q)} 學分。</p>`:'');
   $('sum').innerHTML=`規劃共 <b>${A+B}</b> / ${Q.sum} 學分，其中已修與本學期 ${A}`}else $('sum').innerHTML=`規劃共 <b>${S.reduce((a,l)=>a+total(l),0)}</b> 學分`;
   {const bad=RQ.x.map(x=>[x,lap(x)]).filter(a=>a[1].bad);$('lapw').hidden=!bad.length;$('lapw').textContent=bad.map(([x,t])=>`${xname(x)}和其他修課重疊 ${t.o} 學分，超過規定，還要多修 ${t.bad} 學分不重疊的課。`).join('')}
-  $('prog').hidden=!sh;if(sh)$('prog').textContent=[...sh.out.map(o=>o.miss.length?`${o.p}還缺核心：${o.miss.join('、')}。`:o.ok?`${o.p}：三門核心都排了，共 ${o.got.length} 門，達到門檻。`:`${o.p}目前 ${o.got.length} 門，至少要 5 門。`),...sh.out.filter(o=>o.bad).map(o=>`${o.alt.map(x=>x.c.name).join('、')}不能同時算給${o.p}。`),sh.dual.length?`${sh.dual.map(x=>x.c.name).join('、')}同時算系定必修和學程，少掉的學分已加進其餘選修。`:''].join('');
-  drawReq();tmpBar();drawWhat();
+  $('prog').hidden=!sh;if(sh)$('prog').textContent=[...sh.out.map(o=>o.miss.length?`${o.p}還缺核心：${o.miss.join('、')}。`:o.ok?`${o.p}：三門核心都排了，共 ${o.got.length} 門，達到門檻。`:`${o.p}目前 ${o.got.length} 門，至少要 5 門。`),...sh.out.filter(o=>o.bad).map(o=>`${o.alt.map(x=>x.c.name).join('、')}不能同時算給${o.p}。`),...sh.out.filter(o=>!o.bad&&o.alt.length).map(o=>`${o.alt.map(x=>x.c.name).join("、")}也列在${o.p}，但只能算一次，已算給另一個學程。`),sh.dual.length?`${sh.dual.map(x=>x.c.name).join('、')}同時算系定必修和學程，少掉的學分已加進其餘選修。`:''].join('');
+  drawReq();tmpBar();drawWhat();drawWish();
   if(ready)window.onPlan?.(F(),YR);
 }
 /* 儲存：每學期一份文件；刪掉的選修建議附在清單最後 */
-const HID=Array.from({length:8},()=>[]);let RQ={x:[]};const dump=s=>[...clone(S[s]),...(HID[s].length?[{hide:[...HID[s]]}]:[]),...(!s&&hasReq()?[{req:JSON.stringify(RQ)}]:[])],dumps=()=>S.map((_,s)=>dump(s));
+const HID=Array.from({length:8},()=>[]);let RQ={x:[]},no='';const locked=s=>!!RQ.lk?.includes(s);const dump=s=>[...clone(S[s]),...(HID[s].length?[{hide:[...HID[s]]}]:[]),...(!s&&hasReq()?[{req:JSON.stringify(RQ)}]:[])],dumps=()=>S.map((_,s)=>dump(s));
 const take=(s,l,f=c=>c)=>{HID[s]=[].concat(l.find(c=>c?.hide)?.hide||[]).map(n=>String(n).slice(0,80)).slice(0,300);if(!s)RQ=cleanReq(l.find(c=>c?.req)?.req);S[s]=clone(l.filter(c=>c&&!c.hide&&!c.req)).map(f)};
 const dirty=new Set();let busy=false;
 async function flush(){if(busy)return;busy=true;
-  while(dirty.size&&db){const s=[...dirty][0];dirty.delete(s);try{say('儲存中…');await db.doc('sem/'+s).set({list:dump(s)});if(!dirty.size)say('已儲存')}catch(e){dirty.add(s);say('沒有存到，請檢查網路後再改一次');break}}busy=false}
+  while(dirty.size&&db){const s=[...dirty][0];dirty.delete(s);try{say('儲存中…');await db.doc('sem/'+s).set({list:dump(s)});if(!dirty.size){say('已儲存');if(window.__moved){window.__moved=false;try{localStorage.removeItem('plan8')}catch{}}}}catch(e){dirty.add(s);say('沒有存到，請檢查網路後再改一次');break}}busy=false}
 function save(ss){edited=true;if(db){ss.forEach(s=>dirty.add(s));flush()}else{try{localStorage.setItem('plan8',JSON.stringify(dumps()));say('只存在這台裝置')}catch{say('這裡無法儲存，關掉後會消失')}}}
-function commit(fn){if(!ready)return say('還在讀取，請稍等');const b=dumps();fn();const ch=dumps().map((l,s)=>JSON.stringify(l)!=JSON.stringify(b[s])?s:-1).filter(s=>s>=0);if(ch.length){un.push(b);if(un.length>60)un.shift();re=[];save(ch)}draw()}
+function commit(fn,force){if(!ready)return say('還在讀取，請稍等');const b=dumps(),b0=S,lk=RQ.lk||[];no='';if(!force&&lk.length)S=S.map(l=>[...l]);fn();
+  /* 鎖定的學期不動；如果是把課從鎖定的學期搬走，整個動作取消 */
+  if(!force&&lk.length){const was=lk.filter(s=>JSON.stringify(dump(s).filter(c=>!c.req&&!c.hide))!=JSON.stringify(b[s].filter(c=>!c.req&&!c.hide)));if(was.length){const ids=new Set(was.flatMap(s=>b[s].map(c=>c.id).filter(Boolean)));if(S.some((l,s)=>!lk.includes(s)&&l.some(c=>ids.has(c.id))))b.forEach((l,s)=>take(s,l));else for(const s of was)S[s]=clone(b[s].filter(c=>!c.req&&!c.hide));no=was.map(s=>SEM[s]).join('、')+'已鎖定，沒有更動。要改請先到那個學期解除鎖定'}}const ch=dumps().map((l,s)=>JSON.stringify(l)!=JSON.stringify(b[s])?s:-1).filter(s=>s>=0);if(ch.length){un.push(b);if(un.length>60)un.shift();re=[];save(ch)}draw();if(no){say(no);setTimeout(()=>say(no),900)}}
 function step(a,b){if(!a.length||!ready)return;const o=dumps();b.push(o);a.pop().forEach((l,s)=>take(s,l));save(dumps().map((l,s)=>JSON.stringify(l)!=JSON.stringify(o[s])?s:-1).filter(s=>s>=0));draw()}
 /* ===== 系級、選修、通識 ===== */
 const DEPS={"原科院學士班":"-","醫環系":"-","化工系":"-","動機系":"AB","化學系":"-","工學院學士班":"-","理學院學士班":"-","醫科系":"-","生醫學院學士班":"-","生科系":"-","物理系":"ABC","材料系":"AB","工科系":"AB","中文系":"-","資工系":"ABC","電資院學士班":"-A","藝術學院學士班":"-","工工系":"-","電機系":"AB","經濟系":"AB","科管院學士班":"-A","計財系":"-","人社院學士班":"AB","外語系":"-","國際學士班":"AB","清華學院學士班":"AB","藝設系":"AB","音樂系":"-","環文系":"-","幼教系":"-","教科系":"-","英教系":"-","教育學院學士班":"-","心諮系":"-","特教系":"-","運科系":"-","數學系":"AB"};
@@ -337,18 +350,19 @@ function lst(){const del=sug&&only,L=rowsAt[LS],cls=clsOf(),pk={zh:'zh',en:'en',
   const lack=!only&&(LK=='dept'?!L.has:!L.full);
   $('lm').textContent=`${lack?`${nice(L.t)} 這一類還沒載入。`:`${a.length} 門。`}${L.exact?`${nice(L.t)} 的實際開課。`:`${YR[LS]} 還沒公布，先用 ${nice(L.t)} 的課預選，公布後會自動對齊。`}${LK=='dept'&&!cls?'請先選系級。':''}`;$('li').hidden=!!API||L.full;
   $('lz').hidden=!del||a.filter(r=>!mine.has(r[0])).length<2;
-  $('ll').innerHTML=a.slice(0,LN).map((r,i)=>{const h=mine.has(r[0]),ok=fits(r[3],b);return`<li><div><b>${esc(r[1])}</b><span>${esc(clock(r[3]))}</span><span>${[+r[2]+' 學分',tag(r),r[8]=='英'?'英語授課':'',r[4],r[0]].filter(Boolean).map(esc).join('｜')}</span>${r[10]?`<span class="nt">${esc(r[10])}</span>`:''}</div><div class="lbt">${tm.has(r[0])?`<button data-up="${i}" class="pri">轉正式</button>`:''}<button data-i="${i}" class="${!h&&ok?'pri':''}">${h?'移除':ok?'加入':'衝堂，仍加入'}</button>${h?'':`<button data-tm="${i}">暫放</button>`}</div>${del&&!h?`<button data-h="${i}" aria-label="刪除 ${esc(r[1])}">刪除</button>`:''}</li>`}).join('')+(a.length>LN?`<li><button id="more">再顯示 ${Math.min(60,a.length-LN)} 門</button></li>`:'')}
+  $('ll').innerHTML=a.slice(0,LN).map((r,i)=>{const h=mine.has(r[0]),ok=fits(r[3],b);return`<li><div><b>${esc(r[1])}</b><span>${esc(clock(r[3]))}</span><span>${[+r[2]+' 學分',tag(r),r[8]=='英'?'英語授課':'',r[4],r[0]].filter(Boolean).map(esc).join('｜')}</span>${r[10]?`<span class="nt">${esc(r[10])}</span>`:''}</div><div class="lbt">${tm.has(r[0])?`<button data-up="${i}" class="pri">轉正式</button>`:''}<button data-i="${i}" class="${!h&&ok?'pri':''}">${h?'移除':ok?'加入':'衝堂，仍加入'}</button>${h?'':`<span class="lb2"><button data-tm="${i}">暫放</button><button data-ws="${i}">想修</button></span>`}</div>${del&&!h?`<button data-h="${i}" aria-label="刪除 ${esc(r[1])}">刪除</button>`:''}</li>`}).join('')+(a.length>LN?`<li><button id="more">再顯示 ${Math.min(60,a.length-LN)} 門</button></li>`:'')}
 const again=()=>{LN=60;lst()};for(const i of['lq','lw','lf','lg'])$(i).oninput=again;
 $('ls').onchange=async()=>{LS=+$('ls').value;only=null;$('lm').textContent='載入課程資料…';await srcOf(LS);again()};
 $('lb').onclick=e=>{const b=e.target.closest('[data-t]');if(b){LK=b.dataset.t;only=null;$('lt').textContent='找課';again()}};$('lx').onclick=()=>$('ld').close();
 /* 選到真正的課時，拿掉對應的「時段自選」占位 */
 function hold(r,s){const at=new Set(r[3].match(/../g)||[]),core=/[1-4]/.test(r[5]),kind=r[5]?'ge':r[9]=='zh'||r[9]=='en'?r[9]:'';
   /* 預留格：同學期、時段重疊的優先，再來是以後的學期；過去的不動 */
-  if(kind){const a=S.flatMap((l,i)=>i==s||i>NOW?l.filter(c=>c.cat==kind&&isPh(c)).map(c=>({c,i})):[]).filter(({c})=>{if(kind!='ge')return true;const k=geK(c);return core?k=='核'||k==r[5]:k==''||/[人社自選]/.test(k)});
+  if(kind){const a=S.flatMap((l,i)=>i==s||i>NOW?l.filter(c=>!locked(i)&&c.cat==kind&&isPh(c)).map(c=>({c,i})):[]).filter(({c})=>{if(kind!='ge')return true;const k=geK(c);return core?k=='核'||k==r[5]:k==''||/[人社自選]/.test(k)});
     const w=x=>(x.i==s?0:x.i>s?10+x.i:30-x.i)-(x.i==s&&(c=>parse(c.slots).some(z=>at.has(D[z[0]]+P[z[1]])))(x.c)?1:0);a.sort((x,y)=>w(x)-w(y));if(a[0]){S[a[0].i]=S[a[0].i].filter(c=>c!=a[0].c);return a[0]}return}
   const t=c=>!c.slots&&!c.src&&!c.tmp&&(r[9]=='pe'?/體育/.test(c.name):norm(c.name)==norm(r[1]));
   for(const i of[s,...(r[9]=='pe'?[]:[0,1,2,3,4,5,6,7])]){const j=S[i].findIndex(t);if(j>=0){S[i].splice(j,1);return}}}
 $('ll').onclick=e=>{if(e.target.id=='more'){LN+=60;return lst()}const x=e.target.closest('[data-h]');if(x)return drop([LI[x.dataset.h]]);const up=e.target.closest('[data-up]');if(up){const c=S[LS].find(c=>c.tmp&&c.src?.k==LI[up.dataset.up][0]);if(c)firm([c.id]);return lst()}
+  const wb=e.target.closest('[data-ws]');if(wb){const r=LI[wb.dataset.ws];wish({name:r[1],cr:r[2],slots:r[3],note:[r[4],tag(r)].filter(Boolean).join(' '),cat:r[5]?'ge':r[9]=='zh'||r[9]=='en'?r[9]:'free'});$('lm').textContent=`「${r[1]}」放進想修清單。`;return}
   const b=e.target.closest('[data-i],[data-tm]');if(!b)return;const tmp='tm'in b.dataset,r=LI[tmp?b.dataset.tm:b.dataset.i],s=LS,L=rowsAt[s],cls=clsOf();
   if(S[s].some(c=>c.src?.k==r[0])){commit(()=>{S[s]=S[s].filter(c=>c.src?.k!=r[0])});lst();return}
   const sec=cls?.split('|')[2],req=cls&&L.has&&mineT(r[6],L,sec),prog=progFit(r,L,sec);
@@ -392,7 +406,7 @@ function openCls(){if(!ready)return say('還在讀取，請稍等');const[d,y,s]
 $('cls').onclick=openCls;$('cno').onclick=()=>$('cd').close();
 $('cfm').onsubmit=async e=>{e.preventDefault();const cls=[$('c-dept').value,$('c-year').value,$('c-sec').value].join('|'),all=$('c-mode').value=='all';$('cm').textContent='正在抓四年的必修…';$('cgo').disabled=true;
   try{const{out,miss}=await build(cls);const n=out.flat().filter(c=>c.slots).length;$('cd').close();elec=true;gen=false;
-    {const[a,b]=cls.split('|'),[c,d]=(clsOf()||(CFG.tpl?'動機系|114':'')).split('|');if(a!=c||b!=d)RQN={x:RQ.x.filter(x=>x.d!=a||x.t!='minor'&&x.t!='double')};else RQN=RQ}
+    {const[a,b]=cls.split('|'),[c,d]=(clsOf()||(CFG.tpl?'動機系|114':'')).split('|');if(a!=c||b!=d)RQN={w:RQ.w,lk:RQ.lk,ex:RQ.ex,wl:RQ.wl,x:RQ.x.filter(x=>x.d!=a||x.t!='minor'&&x.t!='double')};else RQN=RQ}
     commit(()=>{RQ=RQN;S=all?out.map((l,i)=>[...l,...S[i].filter(c=>c.cat=='act'||c.tmp)]):S.map((l,i)=>{const names=new Set(S.flat().map(c=>c.name));return[...l.map(c=>({...c,cls:undefined})),...out[i].filter(c=>!names.has(c.name)||/^(英文|體育)$/.test(c.name)&&!l.some(x=>x.name.startsWith(c.name)))]})});
     await refresh();const red=new Set([...document.querySelectorAll('.hit[data-id] b')].map(x=>x.textContent)).size;say(`已填入 ${n} 門有時段的必修`+(red?`。紅框的 ${red} 門互相衝堂，多半是擇一必修，請刪掉不修的`:'')+(miss.size?`。${[...miss].map(x=>x=='1'?'上':'下').join('、')}學期的資料還沒有這個系，請點進下學期按「載入課程檔」`:''))}
   catch(x){$('cm').textContent='資料抓取失敗，請檢查網路後再試。'}finally{$('cgo').disabled=false}};
@@ -402,9 +416,9 @@ const REQ={"R":{"化學系":{"y":[[110,115,[[67,12,19]]]],"u":{"0":{"115":"76/25
 const XT={second:'第二專長',minor:'輔系',double:'雙主修',credit:'學分學程',own:'自己填'},ME=['電控學程'];
 const nk=t=>norm(t).replace(/[（(].*?[)）]/g,'').replace(/^[*＊]/,'').replace(/I$/,'').toLowerCase();
 function cleanReq(j){let o={};try{o=typeof j=='string'?JSON.parse(j):j||{}}catch{}const T=(v,n=80)=>String(v??'').slice(0,n),N=v=>Math.max(0,Math.min(200,+v||0)),L=v=>(Array.isArray(v)?v:[]).slice(0,120).map(x=>T(x));
-  const r={};if(+o.g)r.g=N(o.g)|0;if(+o.w==2||+o.w==8)r.w=+o.w;{const x=Array.isArray(o.x)?o.x:[],p=[...new Set([...(Array.isArray(o.ps)?o.ps:[o.p]),...(o.ps?[]:x.filter(x=>x?.t=='in').map(x=>x.d))])].filter(p=>REQ.I[p]);if(!o.ps&&!REQ.I[o.p]&&p.length)p.unshift(...ME.filter(m=>!p.includes(m)));if(p.length)r.ps=p}if(o.e&&typeof o.e=='object')r.e=Object.fromEntries(KEYS.map(k=>[k,N(o.e[k])]));
+  const r={};if(+o.g)r.g=N(o.g)|0;if(+o.w==2||+o.w==8)r.w=+o.w;for(const k of['lk','ex']){const a=[...new Set(Array.isArray(o[k])?o[k]:[])].filter(i=>Number.isInteger(i)&&i>=0&&i<8);if(a.length)r[k]=a}if(Array.isArray(o.wl)&&o.wl.length)r.wl=o.wl.slice(0,60).map(c=>({id:T(c?.id,40)||nid(),name:T(c?.name),cr:Math.min(12,N(c?.cr)),slots:code(parse(c?.slots)),cat:Object.hasOwn(CAT,c?.cat)?c.cat:'free',note:T(c?.note,120),...(c?.sch=='nycu'?{sch:'nycu'}:{})}));{const x=Array.isArray(o.x)?o.x:[],p=[...new Set([...(Array.isArray(o.ps)?o.ps:[o.p]),...(o.ps?[]:x.filter(x=>x?.t=='in').map(x=>x.d))])].filter(p=>REQ.I[p]);if(!o.ps&&!REQ.I[o.p]&&p.length)p.unshift(...ME.filter(m=>!p.includes(m)));if(p.length)r.ps=p}if(o.e&&typeof o.e=='object')r.e=Object.fromEntries(KEYS.map(k=>[k,N(o.e[k])]));
   r.x=(Array.isArray(o.x)?o.x:[]).filter(x=>x&&XT[x.t]).slice(0,12).map(x=>({id:T(x.id,20)||nid(),t:x.t,d:T(x.d),y:N(x.y)|0,n:N(x.n),c:(Array.isArray(x.c)?x.c:[]).slice(0,80).map(c=>[T(c?.[0]),N(c?.[1])]),yes:L(x.yes),no:L(x.no)}));return r}
-const hasReq=()=>RQ.g||RQ.w||RQ.ps||RQ.e||RQ.x?.length;
+const hasReq=()=>RQ.g||RQ.w||RQ.lk?.length||RQ.ex?.length||RQ.wl?.length||RQ.ps||RQ.e||RQ.x?.length;
 /* 找某系某年的分項；那一年沒有資料時用最接近的年度，並標示出來 */
 function table(d,y,g=0){const R=REQ.R[d];if(!R)return;const c=R.y.filter(r=>r[2][g]).map(r=>({r:r[2][g],at:y<r[0]?r[0]:y>r[1]?r[1]:y})).sort((a,b)=>Math.abs(a.at-y)-Math.abs(b.at-y))[0];if(!c)return table(d,y,0);
   const[a,b,f]=c.r,u=(R.u[g]||R.u[0]),zh=R.zh?.[c.at]??2;return{R,need:{zh,en:8,ge:20,dept:a,prog:b,free:f},t:R.t||128,at:c.at,url:u[y]?RB+u[y]+'.pdf':'https://registra.site.nthu.edu.tw/p/412-1211-1826.php?Lang=zh-tw'}}
@@ -526,19 +540,19 @@ $('tmpv').onclick=()=>{showT=!showT;draw()};$('tmpo').onclick=()=>firm(tmpIn().m
 
 /* ===== 點進度條：缺什麼 ===== */
 /* 動機系 114 起的系定必修（官方學分表，合計 64） */
-const PMEREQ='微積分B一/微積分A一=3 微積分B二/微積分A二=3 工程數學一=3 工程數學二=3 基礎熱流學一=3 基礎熱流學二=3 應用力學一=2 應用力學二=2 專題研究一=1 專題研究二=2 固體力學與奈米材料實驗=1 熱流與動力系統實驗=1 普通化學乙=3 普通化學實驗=1 程式設計=3 工程導論=2 工程圖學=2 工場實習=1 電路學=3 電子學一=3 電子電路實驗一=1 材料力學=3 機械製造=3 機械設計=3 材料科學導論=3'.split(' ').map(x=>x.split('='));
+const PMEREQ='微積分B一/微積分A一=3 微積分B二/微積分A二=3 工程數學一=3 工程數學二=3 基礎熱流學一=3 基礎熱流學二=3 應用力學一=2 應用力學二=2 專題研究一=1 專題研究二=2 固體力學與奈米材料實驗=1 熱流與動力系統實驗=1 普通化學乙=3 普通化學實驗/普通化學實驗一=1 程式設計=3 工程導論=2 工程圖學=2 工場實習=1 電路學=3 電子學一=3 電子電路實驗一=1 材料力學=3 機械製造=3 機械設計=3 材料科學導論=3'.split(' ').map(x=>x.split('='));
 const PICK2=['工程光學','電磁學','近代物理導論','普通物理B一','普通物理B二','普通物理A一','普通物理A二'];
 let what=null;const reqOf={};
 async function needList(q){const cls=clsOf()||`${q.d}|${q.y}|A`;if(q.d=='動機系'&&q.y>=114)return PMEREQ.map(([n,c])=>[n.split('/'),+c]);
   return reqOf[cls]??=build(cls).then(({out})=>{const m=new Map;for(const c of out.flat())if(c.cat=='dept'&&+c.cr)m.set(nk(c.name),[[c.name],+c.cr]);return[...m.values()]}).catch(e=>{delete reqOf[cls];throw e})}
-const chipF=(n,cr)=>{const t=S.flat().some(c=>c.tmp&&nk(c.name)==nk(n));return`<button type="button" data-hunt="${esc(n)}">${esc(n)}${cr?' '+cr:''}${t?'（暫放中）':''}</button>`};
+const chipF=(n,cr)=>{const t=S.flat().some(c=>c.tmp&&nk(c.name)==nk(n));return`<button type="button" data-hunt="${esc(n)}">${esc(n)}${cr?' '+cr:''}${t?'（暫放中）':NOTY.has(nk(n))?'（非每年開）':''}</button>`};
 const listed=a=>a.length?`<p class="lb">已經算進來</p><ul class="wl">${a.map(x=>`<li><span>${esc(x.c.name)}</span><span>${SEM[x.s]}　${+x.c.cr}${x.s<=NOW?'':'，還沒修'}</span></li>`).join('')}</ul>`:'<p>還沒有課算進來。</p>';
 const lack=(have,q)=>`<p class="wq">${have>=q?`已排 <b>${have}</b> 學分，達到 ${q} 學分。`:`已排 <b>${have}</b> 學分，需要 ${q}，還缺 <b class="warn">${q-have}</b> 學分。`}</p>`;
 async function drawWhat(){if(!$('wd').open||!what)return;const q=goal(),k=what;if(!q)return $('wd').close();const all=F().flatMap((l,s)=>l.filter(c=>c.cat!='act'&&+c.cr).map(c=>({c,s}))),cr=a=>a.reduce((n,x)=>n+ +x.c.cr,0),of=t=>all.filter(x=>x.c.cat==t),sh=share(q);let t='',h='';
   const go=(label,kind)=>`<button type="button" class="pri" data-go="${kind}">${label}</button>`;
   if(k=='dept'){t=q.name.dept;const a=of('dept');h=lack(cr(a),q.need.dept)+'<div id="wreq"><p class="small">正在比對必修清單…</p></div>'+listed(a)}
   else if(k[0]=='p'){if(sh){const o=sh.out[+k.slice(1)];if(!o)return $('wd').close();t=o.p;const used=new Set(F().flat().map(c=>nk(c.name))),opt=REQ.I[o.p][1].filter(n=>!used.has(nk(n))),short=Math.max(0,2-(o.got.length-(3-o.miss.length)));
-      h=lack(o.cr,15)+(o.miss.length?`<p class="lb">缺這 ${o.miss.length} 門核心，都要修</p><div class="chips ms">${o.miss.map(n=>chipF(n)).join('')}</div>`:'<p>三門核心都排了。</p>')+(short?`<p class="lb">選修還缺 ${short} 門，從這裡挑</p><div class="chips ms">${opt.map(n=>chipF(n)).join('')}</div>`:'')+(o.bad?`<p class="warn">${o.alt.map(x=>esc(x.c.name)).join('、')}已經算給另一個學程，不能重複算。</p>`:'')+listed(o.got)}
+      h=lack(o.cr,15)+(o.miss.length?`<p class="lb">缺這 ${o.miss.length} 門核心，都要修</p><div class="chips ms">${o.miss.map(n=>chipF(n)).join('')}</div>`:'<p>三門核心都排了。</p>')+(short?`<p class="lb">選修還缺 ${short} 門，從這裡挑</p><div class="chips ms">${opt.map(n=>chipF(n)).join('')}</div>`:'')+(o.alt.length?`<p${o.bad?' class="warn"':''}>${o.alt.map(x=>`「${esc(x.c.name)}」已經算給${sh.out[sh.at.get(x)].p}`).join('，')}，同一門不能重複計算。</p>`:'')+((a=>a.length?`<p class="warn">${a.map(esc).join('、')}不是每年開課，停開會影響這個學程，建議先準備替代的課。</p>`:'')(o.got.filter(x=>x.s>NOW&&NOTY.has(x.k)).map(x=>x.c.name)))+listed(o.got)}
     else{t=q.name.prog;const a=of('prog');h=lack(cr(a),q.need.prog)+(cr(a)<q.need.prog?go('找本系的課','dept'):'')+(q.R.n?`<p class="small">${esc(q.R.n)}</p>`:'')+listed(a)}}
   else if(k=='free'){t=q.name.free;let a=all.filter(x=>x.c.cat=='free'||x.c.cat=='prog'&&sh&&!sh.ids.has(x.c.id));if(sh)a=a.filter(x=>!sh.ids.has(x.c.id));const en=Math.max(0,cr(of('en'))-q.need.en),dual=sh?sh.dual.reduce((n,x)=>n+ +x.c.cr,0):0,have=cr(a)+en,nd=q.need.free+dual;
     h=lack(have,nd)+(have<nd?'<p>任何系所的課都可以補。</p><div class="act">'+go('找全部課程','all')+go('找本系選修','dept')+'</div>':'')+(q.w?`<p class="small">其中 ${q.w} 學分是英文免修要自己補足的。</p>`:'')+(en?`<p class="small">多修的英文 ${en} 學分也算在這裡。</p>`:'')+(q.R.l?'<p class="small">院學士班要用這裡的學分修完一個第二專長，可以在「畢業條件」加入。</p>':'')+(q.R.n&&!sh?`<p class="small">${esc(q.R.n)}</p>`:'')+listed(a)}
@@ -555,6 +569,78 @@ function openWhat(k){what=k;if(!$('wd').open)$('wd').showModal();$('wb').scrollT
 $('bars').addEventListener('click',e=>{const k=e.target.closest('[data-w]')?.dataset.w;if(k)openWhat(k)});
 $('wx').onclick=()=>$('wd').close();
 $('wb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const z=b.dataset;if(z.hunt){$('wd').close();return hunt(z.hunt)}if(z.gd)return $('wd').close();if(z.go){$('wd').close();return find(view<0?Math.max(0,Math.min(7,NOW+1)):view,z.go)}if('rq'in z){$('wd').close();openReq()}};
+
+/* ===== 學期鎖定、出國交換、整學期暫時 ===== */
+/* 動機系學程表上標 * 的課：非每年開課 */
+const NOTY=new Set('微算機導論 電動機械 系統動態分析 邏輯設計與應用 生醫微型系統晶片 機器人學 微奈米系統之感測與致動 聲學理論與應用 聲學陣列信號處理 移動機器人與自駕車專題 微系統概論 近代物理導論 有限單元法導論 固體與奈微米力學導論 微奈米製造技術 奈米結構力學 奈米工程 飛行力學 冷凍空調系統模擬與熱交換 生醫微熱流 氣體動力學 電子裝備冷卻系統 噴射推進 進階微流體系統 實驗熱流學 磁性元件概論 製程診斷與分析 微小尺度系統設計與製作技術'.split(' ').map(nk));
+const away=s=>!!RQ.ex?.includes(s);
+const flip=(k,s)=>{const a=RQ[k]||[];return{...RQ,[k]:a.includes(s)?a.filter(x=>x!=s):[...a,s]}};
+/* 某學期正式課之間的衝堂節次 */
+const hits=s=>{const m=new Map;for(const c of S[s])if(!c.tmp)for(const z of parse(c.slots)){const k=D[z[0]]+P[z[1]];m.set(k,(m.get(k)||0)+1)}return[...m].filter(a=>a[1]>1).map(a=>a[0])};
+const semBar=s=>`<div class="sb"><button type="button" data-sk="lk" aria-pressed="${locked(s)}">${locked(s)?'解除鎖定':'鎖定這學期'}</button><button type="button" data-sk="ex" aria-pressed="${away(s)}">${away(s)?'取消出國交換':'設為出國交換'}</button>${S[s].some(c=>c.cat!='act')?`<button type="button" data-sk="tmp">${S[s].every(c=>c.tmp||c.cat=='act')?'整學期轉正式':'整學期設為暫時'}</button>`:''}</div>`;
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-sk]');if(!b||view<0)return;const k=b.dataset.sk,s=view;
+  if(k=='tmp'){const all=S[s].every(c=>c.tmp||c.cat=='act');commit(()=>{S[s]=S[s].map(c=>c.cat=='act'?c:{...c,tmp:all?undefined:true})});return}
+  commit(()=>{RQ=flip(k,s)});if(!no)say(k=='lk'?locked(s)?`${SEM[s]}已鎖定，不會被改到`:`${SEM[s]}已解除鎖定`:away(s)?`${SEM[s]}設為出國交換，不檢查學分下限`:`${SEM[s]}恢復一般學期`)});
+
+/* ===== 想修清單 ===== */
+function wish(c){commit(()=>{RQ={...RQ,wl:[...(RQ.wl||[]).filter(x=>nk(x.name)!=nk(c.name)),{id:nid(),name:c.name,cr:+c.cr||0,slots:c.slots||'',cat:c.cat||'free',note:c.note||'',...(c.sch?{sch:c.sch}:{})}].slice(-60)}})}
+function drawWish(){$('wl0').textContent='想修清單'+(RQ.wl?.length?` ${RQ.wl.length}`:'');if(!$('sd').open)return;const to=view<0?Math.max(0,Math.min(7,NOW+1)):view;
+  $('sl').innerHTML=(RQ.wl||[]).map(c=>`<li data-x="${esc(c.id)}"><b>${esc(c.name)}</b><span class="small">${[`${+c.cr} 學分`,c.slots?wordy(c.slots):'時段未定',c.sch?'陽明交大':'',c.note].filter(Boolean).map(esc).join('｜')}</span><div class="act"><select aria-label="放進哪個學期">${SEM.map((n,i)=>`<option value="${i}"${i==to?' selected':''}>${n}</option>`).join('')}</select><button data-w="1" class="pri">排進去</button><button data-w="2">暫放</button><button data-w="0">刪除</button></div></li>`).join('')||'<li class="small">還沒有課。在這裡填課名，或在「找課」按「想修」。</li>'}
+$('wl0').onclick=()=>{$('sd').showModal();drawWish()};$('sx').onclick=()=>$('sd').close();
+$('sf').onsubmit=e=>{e.preventDefault();const n=$('s-n').value.trim();if(!n)return;wish({name:n,cr:Math.min(12,Math.max(0,+$('s-c').value||0)),cat:guessCat(n)});$('s-n').value='';drawWish()};
+$('sl').onclick=e=>{const li=e.target.closest('[data-x]'),w=e.target.closest('[data-w]')?.dataset.w;if(!li||!w)return;const c=RQ.wl.find(c=>c.id==li.dataset.x),s=+li.querySelector('select').value;
+  if(w!='0'&&locked(s))return $('sm').textContent=`${SEM[s]}已鎖定，請先解除。`;
+  commit(()=>{RQ={...RQ,wl:RQ.wl.filter(x=>x.id!=c.id)};if(w!='0')S[s].push({id:nid(),name:c.name,cr:c.cr,cat:c.cat,slots:c.slots,note:c.note,est:!c.slots,col:'',...(c.sch?{sch:c.sch}:{}),...(w=='2'?{tmp:true}:{})})});$('sm').textContent=w=='0'?`已刪除「${c.name}」。`:`「${c.name}」${w=='2'?'暫放在':'排進'}${SEM[s]}。`;drawWish()};
+
+/* ===== 批次匯入 ===== */
+const CN={必修:'dept',系定必修:'dept',學程:'prog',專業選修:'prog',選修:'free',其餘選修:'free',通識:'ge',核通:'ge',英文:'en',大學中文:'zh',體育:'zero',不計學分:'zero',其他行程:'act'};
+function guessCat(n){const k=nk(n);if(/^大學中文/.test(k))return'zh';if(/^英文/.test(k))return'en';if(/體育/.test(k))return'zero';if(/通識|核通/.test(k))return'ge';const q=goal();
+  if(q?.d=='動機系'){if(PMEREQ.some(x=>x[0].split('/').some(y=>nk(y)==k))||PICK2.some(x=>nk(x)==k))return'dept';if(q.ps.some(p=>progNames(p).has(k)))return'prog'}return'free'}
+const semOf=t=>{t=t.replace(/\s/g,'');if(/^(想修|未定|待排)/.test(t))return 8;const i=SEM.indexOf(t);if(i>=0)return i;let m=/^(\d{3})-?([12])0?$/.exec(t);if(m)return YR.indexOf(m[1]+'-'+m[2]);m=/^大?([1-4一二三四])(上|下)(學期)?$/.exec(t);return m?(('一二三四'.indexOf(m[1])+1||+m[1])-1)*2+(m[2]=='下'?1:0):-1};
+const slotText=t=>t.replace(/(?:週|周|星期|禮拜)([一二三四五六日])/g,(_,d)=>D[DN.indexOf(d)]).replace(/[\s,、~～\-]/g,'');
+const pure=t=>{const q=slotText(t);return q&&/^([MTWRFSUmtwrfsu][1-9nabcdNABCD]+)+$/.test(q)?code(parse(q)):null};
+function readImport(txt){const out=[],bad=[];let cur=-1;txt.split(/\r?\n/).forEach((line,ln)=>{line=line.trim();if(!line||/^[#`]/.test(line))return;const a=line.split(/[\t,，|｜]/).map(x=>x.trim().replace(/^"|"$/g,'')).filter((x,i,l)=>x||i<l.length-1);while(a.length&&!a[0])a.shift();if(!a.length||a[0]=='學期')return;
+    const s0=semOf(a[0].replace(/[:：]$/,''));if(s0>=0&&a.filter(Boolean).length==1){cur=s0;return}let s=cur;if(s0>=0){s=s0;a.shift()}if(s<0)return bad.push(`第 ${ln+1} 行看不出是哪個學期：${line.slice(0,30)}`);
+    const c={s,name:a.shift().slice(0,80),cr:null,slots:'',cat:'',note:'',warn:[]},nt=[],sl=[];if(!c.name)return bad.push(`第 ${ln+1} 行沒有課名`);
+    for(const x of a){if(!x)continue;const p=pure(x);if(/^\d+(\.0)?(學分)?$/.test(x)&&c.cr==null)c.cr=Math.min(12,parseInt(x));else if(p)c.slots?sl.push(p):c.slots=p;else if(x.includes('/')&&x.split('/').every(y=>pure(y))){const q=x.split('/').map(pure);c.slots||=q.shift();sl.push(...q)}else if(CN[x])c.cat=CN[x];else if(/^(暫時|暫放|暫)$/.test(x))c.tmp=true;else if(/^(陽明)?交大$|^NYCU$/i.test(x))c.sch='nycu';else if(!/^(未定|時間未定|時段未定|清大)$/.test(x)){if(/^[MTWRFSU]\w/.test(x))c.warn.push(`時段「${x}」看不懂，放在備註`);nt.push(x)}}
+    if(sl.length)c.alt=sl.slice(0,6);c.cat||=guessCat(c.name);if(c.cr==null){const k=PMEREQ.find(x=>x[0].split('/').some(y=>nk(y)==nk(c.name)));c.cr=k?+k[1]:c.cat=='zero'||c.cat=='act'?0:c.cat=='zh'||c.cat=='en'?2:3;if(!k&&c.cat!='zero'&&c.cat!='act')c.warn.push(`沒有填學分，先用 ${c.cr}`)}c.note=nt.join(' ').slice(0,120);out.push(c)});return{out,bad}}
+const HELP=`請把我提供的課表（圖片、文字或檔案都可以）轉成下面的格式，每門課一行，用逗號分隔，只輸出內容，不要加說明：
+學期,課名,學分,時段,類別,備註
+規則：
+1. 學期寫「大一上」到「大四下」；還沒決定學期的寫「想修」。
+2. 時段用星期代碼加節次：M 週一、T 週二、W 週三、R 週四、F 週五、S 週六、U 週日；節次是 1 2 3 4 n 5 6 7 8 9 a b c d。例如週一第 3、4 節和週四第 2 節寫 M3M4R2。時間未定就留空。
+3. 同一門課有多個可選時段，用 / 分開，例如 M5M6M7M8/T5T6T7T8。
+4. 類別從這些選：必修、學程、選修、通識、英文、大學中文、體育、其他行程；不確定就留空。
+5. 還沒確定要修的，最後多加一欄「暫時」；陽明交大的課多加一欄「交大」。
+範例：
+大三上,創新工程設計,3,M7M8R7,選修
+大三上,系統動態分析,3,R7R8R9,學程,暫時
+大四上,衛星科技與工程導論,3,,選修,交大`;
+let IM=null;
+function preview(){const t=$('m-t').value,{out,bad}=readImport(t);IM=out;$('m-go').disabled=!out.length;$('m-go').textContent=out.length?`匯入 ${out.length} 門課`:'匯入';
+  $('m-p').innerHTML=bad.map(x=>`<li class="warn">${esc(x)}</li>`).join('')+out.map(c=>`<li><b>${esc(c.name)}</b><span class="small">${[c.s==8?'想修清單':SEM[c.s],c.cr+' 學分',c.slots?wordy(c.slots):'時段未定',c.alt?`另有 ${c.alt.length} 個可選時段`:'',CAT[c.cat][0],c.sch?'陽明交大':'',c.tmp?'暫時':'',c.note].filter(Boolean).map(esc).join('｜')}</span>${[...c.warn,...(c.s<8&&locked(c.s)?[SEM[c.s]+'已鎖定，不會匯入']:[])].map(w=>`<span class="warn small">${esc(w)}</span>`).join('')}</li>`).join('')}
+$('im0').onclick=()=>{if(!ready)return say('還在讀取，請稍等');$('md').showModal();$('m-m').textContent='';preview()};$('mx').onclick=()=>$('md').close();$('m-t').oninput=preview;
+$('m-h').onclick=async()=>{try{await navigator.clipboard.writeText(HELP);$('m-m').textContent='已複製。把它和課表圖片一起貼給 AI，再把結果貼回下面。'}catch{$('m-t').value=HELP;preview();$('m-m').textContent='瀏覽器不讓網頁複製，說明已放進下面的框，請自己選取複製。'}};
+$('m-go').onclick=()=>{const L=IM.filter(c=>c.s==8||!locked(c.s)),wipe=$('m-c').checked,use=new Set(L.filter(c=>c.s<8).map(c=>c.s));let n=0,dup=0;
+  commit(()=>{if(wipe)for(const s of use)S[s]=S[s].filter(c=>c.cat=='act');for(const c of L){if(c.s==8){RQ={...RQ,wl:[...(RQ.wl||[]).filter(x=>nk(x.name)!=nk(c.name)),{id:nid(),name:c.name,cr:c.cr,slots:c.slots,cat:c.cat,note:c.note,...(c.sch?{sch:c.sch}:{})}].slice(-60)};n++;continue}
+      if(S[c.s].some(x=>nk(x.name)==nk(c.name)&&x.slots==c.slots)){dup++;continue}if(S[c.s].length>=60)continue;
+      S[c.s].push({id:nid(),name:c.name,cr:c.cr,cat:c.cat,slots:c.slots,note:c.note,est:false,col:'',...(c.tmp?{tmp:true}:{}),...(c.sch?{sch:c.sch}:{}),...(c.alt?{alt:c.alt}:{})});n++}});
+  const h=[...use].map(s=>[s,hits(s)]).filter(a=>a[1].length);$('md').close();$('m-t').value='';say(`已匯入 ${n} 門${dup?`，跳過 ${dup} 門重複的`:''}${h.length?`。衝堂：${h.map(([s,k])=>SEM[s]+' '+k.join(' ')).join('、')}`:''}`)};
+/* 試用課表帶進帳號 */
+function guestBar(k){$('gimp').hidden=false;$('g-y').onclick=()=>{commit(()=>k.forEach((l,i)=>take(i,l,tidy)),true);done();say('已換成試用時的課表，按「復原」可以退回')};$('g-n').onclick=done;function done(){try{localStorage.removeItem('plan8')}catch{}$('gimp').hidden=true}}
+
+/* ===== 必修自動認定：依課名歸到系定必修，不管加入時標成什麼 ===== */
+const RN={};
+function fixCats(){const q=goal();if(!q||!ready)return;const pme=q.d=='動機系'&&q.y>=114,cls=clsOf();let must=RN[cls];
+  if(pme)must=new Set(PMEREQ.flatMap(x=>x[0].split('/').map(nk)));
+  else if(!must){if(cls&&!(cls in RN)){RN[cls]=null;needList(q).then(L=>{RN[cls]=new Set(L.flatMap(x=>x[0].map(nk)));draw()}).catch(()=>{delete RN[cls]})}return}
+  const seen=new Set,set=(c,cat)=>{if(c.cat!=cat)c.cat=cat};
+  for(const l of S)for(const c of l){const k=nk(c.name);if(!c.tmp&&+c.cr&&must.has(k)&&!seen.has(k)&&/^(free|prog|dept)$/.test(c.cat)){seen.add(k);set(c,'dept')}}
+  if(!pme)return;
+  /* 物理五選二：先用普通物理，不夠再用工程光學、電磁學、近代物理導論；多的還給學程或選修 */
+  const P2=PICK2.map(nk),all=[];S.forEach((l,s)=>l.forEach(c=>{const k=nk(c.name);if(!c.tmp&&+c.cr&&P2.includes(k)&&/^(free|prog|dept)$/.test(c.cat)&&!all.some(x=>x.k==k))all.push({c,k,s})}));
+  all.sort((a,b)=>DUAL.has(a.k)-DUAL.has(b.k)||a.s-b.s);all.forEach((x,i)=>set(x.c,i<2?'dept':q.ps.some(p=>progNames(p).has(x.k))?'prog':'free'));
+  let keep=Math.max(0,2-all.length);S=S.map((l,s)=>locked(s)?l:l.filter(c=>c.src||!/^物理五選二/.test(c.name)||keep-->0))}
 
 /* 編輯視窗 */
 $('f-cat').innerHTML=Object.entries(CAT).filter(e=>e[0]!='act').map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
@@ -574,9 +660,13 @@ $('t-add').onclick=()=>put(parse($('f-slots').value+code(picked())));$('t-a').on
 $('tl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[d,p,n]=b.dataset.r.split(',').map(Number);put(parse($('f-slots').value).filter(z=>!(z[0]==d&&z[1]>=p&&z[1]<p+n)))};
 $('ac').onclick=()=>open(view<0?Math.max(0,Math.min(7,NOW+1)):view,{...fresh(''),cat:'act',cr:0});
 function sw(){$('f-gl').hidden=act||$('f-cat').value!='ge';const c=col||CAT[act?'act':$('f-cat').value][2];$('sw').innerHTML=COL.map((x,i)=>`<button type="button" data-c="${x}" aria-label="顏色 ${i+1}" aria-pressed="${x==c}" style="background:${x}"></button>`).join('')}
-function clash(){if($('f-tmp').checked)return $('clash').textContent='';const s=+$('f-sem').value,a=parse($('f-slots').value),h=S[s].filter(c=>c.id!=cur?.id&&!c.tmp&&parse(c.slots).some(z=>a.some(y=>y[0]==z[0]&&y[1]==z[1])));$('clash').textContent=h.length?'和「'+h.map(c=>c.name).join('、')+'」衝堂':$('f-slots').value.trim()&&!a.length?'看不懂這個時段代碼，例如要寫成 M3M4W2':''}
-function open(s,c){if(!ready)return say('還在讀取，請稍等');$('f-sem').innerHTML=SEM.map((n,i)=>`<option value="${i}">${n} ${YR[i]}</option>`).join('');cur=c;curSem=s;col=c.col||'';$('f-name').value=c.name;$('f-note').value=c.note;$('f-slots').value=c.slots;$('f-cr').value=c.cr;$('f-cat').value=CAT[c.cat]&&c.cat!='act'?c.cat:'free';mode(c.cat=='act');$('f-sem').value=s;$('f-est').checked=!!c.est;$('f-ge').innerHTML='<option value="">還沒確定</option>'+Object.entries(GK).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');$('f-ge').value=geK(c);$('f-tmp').checked=!!c.tmp;const old=S[s].some(x=>x.id==c.id);$('del').hidden=$('dup').hidden=!old;{const z=parse(c.slots)[0];$('t-d').value=z?z[0]:0;$('t-a').value=$('t-b').value=z?z[1]:0}tl();clash();if(!$('dlg').open)$('dlg').showModal();if(!old&&!act)$('f-name').focus()}
-const read=()=>({ge:!act&&$('f-cat').value=='ge'&&$('f-ge').value||undefined,gx:!act&&$('f-cat').value=='ge'&&/[人選]/.test($('f-ge').value)&&ART.has(nk($('f-name').value))||undefined,tmp:$('f-tmp').checked||undefined,cls:cur.cls,src:cur.src,gone:cur.gone,upd:cur.upd,id:cur.id,name:$('f-name').value.trim(),note:$('f-note').value.trim(),slots:code(parse($('f-slots').value)),cr:act?0:Math.max(0,+$('f-cr').value||0),cat:act?'act':$('f-cat').value,est:$('f-est').checked,col});
+function clash(){if($('f-tmp').checked)return $('clash').textContent='';const s=+$('f-sem').value,a=parse($('f-slots').value),h=S[s].filter(c=>c.id!=cur?.id&&!c.tmp&&parse(c.slots).some(z=>a.some(y=>y[0]==z[0]&&y[1]==z[1])));const nb=S[s].filter(c=>c.id!=cur?.id&&!c.tmp&&(c.sch||'')!=$('f-sch').value&&c.cat!='act'&&parse(c.slots).some(z=>a.some(y=>y[0]==z[0]&&Math.abs(y[1]-z[1])==1)));$('clash').textContent=h.length?'和「'+h.map(c=>c.name).join('、')+'」衝堂':nb.length?'和「'+nb.map(c=>c.name).join('、')+'」緊接，但在不同學校，要留交通時間':$('f-slots').value.trim()&&!a.length?'看不懂這個時段代碼，例如要寫成 M3M4W2':''}
+function open(s,c){if(!ready)return say('還在讀取，請稍等');$('f-sem').innerHTML=SEM.map((n,i)=>`<option value="${i}">${n} ${YR[i]}</option>`).join('');cur=c;curSem=s;col=c.col||'';$('f-name').value=c.name;$('f-note').value=c.note;$('f-slots').value=c.slots;$('f-cr').value=c.cr;$('f-cat').value=CAT[c.cat]&&c.cat!='act'?c.cat:'free';mode(c.cat=='act');$('f-sem').value=s;$('f-est').checked=!!c.est;$('f-alt').value=(c.alt||[]).join('/');$('f-sch').value=c.sch||'';$('f-sn').hidden=!c.sch;alts();$('f-ge').innerHTML='<option value="">還沒確定</option>'+Object.entries(GK).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');$('f-ge').value=geK(c);$('f-tmp').checked=!!c.tmp;const old=S[s].some(x=>x.id==c.id);$('del').hidden=$('dup').hidden=!old;{const z=parse(c.slots)[0];$('t-d').value=z?z[0]:0;$('t-a').value=$('t-b').value=z?z[1]:0}tl();clash();if(!$('dlg').open)$('dlg').showModal();if(!old&&!act)$('f-name').focus()}
+const altOf=()=>$('f-alt').value.split('/').map(x=>code(parse(x))).filter(Boolean).slice(0,6);
+function alts(){const s=+$('f-sem').value||0,b=busyOf(S[s].filter(c=>c.id!=cur?.id));$('al').innerHTML=altOf().map(x=>`<button type="button" data-al="${x}">換到 ${wordy(x)}${fits(x,b)?'':'（衝堂）'}</button>`).join('')}
+$('f-alt').oninput=alts;$('f-sch').onchange=()=>{$('f-sn').hidden=!$('f-sch').value;clash()};
+$('al').onclick=e=>{const x=e.target.closest('[data-al]')?.dataset.al;if(!x)return;const o=code(parse($('f-slots').value)),a=altOf().filter(y=>y!=x);if(o)a.push(o);$('f-slots').value=x;$('f-alt').value=a.join('/');$('f-slots').dispatchEvent(new Event('input'));alts();clash()};
+const read=()=>({sch:!act&&$('f-sch').value||undefined,alt:!act&&altOf().length?altOf():undefined,ge:!act&&$('f-cat').value=='ge'&&$('f-ge').value||undefined,gx:!act&&$('f-cat').value=='ge'&&/[人選]/.test($('f-ge').value)&&ART.has(nk($('f-name').value))||undefined,tmp:$('f-tmp').checked||undefined,cls:cur.cls,src:cur.src,gone:cur.gone,upd:cur.upd,id:cur.id,name:$('f-name').value.trim(),note:$('f-note').value.trim(),slots:code(parse($('f-slots').value)),cr:act?0:Math.max(0,+$('f-cr').value||0),cat:act?'act':$('f-cat').value,est:$('f-est').checked,col});
 const fresh=slots=>({id:nid(),name:'',note:'',slots,cr:3,cat:'free',est:false,col:''});
 $('fm').onsubmit=e=>{e.preventDefault();const c=read(),s=+$('f-sem').value;if($('f-slots').value.trim()&&!c.slots)return clash();if(act){if(!c.slots)c.slots=code(picked());c.name||='其他行程'}$('dlg').close();
   commit(()=>{const i=S[curSem].findIndex(x=>x.id==c.id);
@@ -620,23 +710,23 @@ $('undo').onclick=()=>step(un,re);$('redo').onclick=()=>step(re,un);
 $('reset').onclick=()=>$('ask').showModal();$('nah').onclick=()=>$('ask').close();$('yes').onclick=()=>{$('ask').close();commit(()=>{S=plan()})};
 $('copy').onclick=async()=>{const t=(view<0?SEM.map((_,i)=>i):[view]).map(s=>`${SEM[s]}（${YR[s]}，${total(S[s])} 學分）\n`+S[s].map(c=>`- ${c.name}　${c.cr} 學分　${c.slots||'未排時段'}　${c.note}`).join('\n')).join('\n\n');try{await navigator.clipboard.writeText(t);say('已複製課程清單')}catch{say('這裡無法複製')}};
 /* 備份 */
-const tidy=c=>({ge:/^[1-4核人社自選藝]$/.test(c?.ge)?String(c.ge):undefined,gx:c?.gx?true:undefined,tmp:c?.tmp?true:undefined,cls:/^[\u4e00-\u9fff]{2,10}\|\d{3}\|[A-D]?$/.test(c?.cls)?c.cls:undefined,src:c?.src&&typeof c.src=='object'?Object.fromEntries(['k','t','s','n','p'].map(k=>[k,String(c.src[k]??'').slice(0,80)])):undefined,gone:/^\d{5}$/.test(c?.gone)?c.gone:undefined,upd:c?.upd?String(c.upd).slice(0,160):undefined,id:/^[\w-]{1,40}$/.test(c?.id)?c.id:nid(),name:String(c?.name??'').slice(0,80),note:String(c?.note??'').slice(0,120),slots:code(parse(c?.slots)),cr:Math.min(12,Math.max(0,+c?.cr||0)),cat:Object.hasOwn(CAT,c?.cat)?c.cat:'free',est:!!c?.est,col:COL.includes(c?.col)?c.col:''});
+const tidy=c=>({sch:c?.sch=='nycu'?'nycu':undefined,alt:Array.isArray(c?.alt)&&c.alt.length?c.alt.slice(0,6).map(x=>code(parse(x))).filter(Boolean):undefined,ge:/^[1-4核人社自選藝]$/.test(c?.ge)?String(c.ge):undefined,gx:c?.gx?true:undefined,tmp:c?.tmp?true:undefined,cls:/^[\u4e00-\u9fff]{2,10}\|\d{3}\|[A-D]?$/.test(c?.cls)?c.cls:undefined,src:c?.src&&typeof c.src=='object'?Object.fromEntries(['k','t','s','n','p'].map(k=>[k,String(c.src[k]??'').slice(0,80)])):undefined,gone:/^\d{5}$/.test(c?.gone)?c.gone:undefined,upd:c?.upd?String(c.upd).slice(0,160):undefined,id:/^[\w-]{1,40}$/.test(c?.id)?c.id:nid(),name:String(c?.name??'').slice(0,80),note:String(c?.note??'').slice(0,120),slots:code(parse(c?.slots)),cr:Math.min(12,Math.max(0,+c?.cr||0)),cat:Object.hasOwn(CAT,c?.cat)?c.cat:'free',est:!!c?.est,col:COL.includes(c?.col)?c.col:''});
 $('bak').onclick=async()=>{const d=new Date(),n=`課表備份-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}.json`,t=JSON.stringify({app:'plan8',v:1,start:CFG.start,sem:dumps()},null,1);
   try{if(window.saveFile)await window.saveFile(n,t);else{const dl=await window.claude?.use?.('downloads');if(!dl){await navigator.clipboard.writeText(t);return say('這裡不能下載，備份內容已複製，請貼到記事本保存')}await dl.save({filename:n,data:t})}say('備份檔已下載')}catch(e){say(e?.code=='declined'?'已取消下載':'備份沒有成功，請再試一次')}};
 $('res').onclick=()=>ready?$('file').click():say('還在讀取，請稍等');
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let x;try{x=JSON.parse(await f.text()).sem}catch{}
   if(!Array.isArray(x)||x.length!=8||!x.every(Array.isArray))return say('這個檔案不是課表備份');
-  commit(()=>{x.forEach((l,i)=>take(i,[...l.filter(c=>!c?.hide&&!c?.req).slice(0,60),...l.filter(c=>c?.hide||c?.req)],tidy))});if(!db)return;say('已從備份還原，按「復原」可以退回')};
+  commit(()=>{x.forEach((l,i)=>take(i,[...l.filter(c=>!c?.hide&&!c?.req).slice(0,60),...l.filter(c=>c?.hide||c?.req)],tidy))},true);if(!db)return;say('已從備份還原，按「復原」可以退回')};
 if(!CFG.tpl)$('reset').hidden=true;
 addEventListener('keydown',e=>{if($('dlg').open||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!='z')return;e.preventDefault();e.shiftKey?step(re,un):step(un,re)});
 let lw=0;const ro=new ResizeObserver(()=>{const w=$('board').clientWidth;if(w!=lw&&!G){lw=w;draw()}});ro.observe($('board'));
 draw();
-function local(){if(ready)return;try{const x=JSON.parse(localStorage.getItem('plan8'));if(Array.isArray(x)&&x.length==8)x.forEach((l,i)=>take(i,l))}catch{}ready=true;draw();hint();align()}
+function local(){if(ready)return;try{const x=JSON.parse(localStorage.getItem('plan8'));if(Array.isArray(x)&&x.length==8)x.forEach((l,i)=>take(i,l))}catch{}ready=true;draw();hint();if(window.GUEST&&!S.flat().length)openCls();align()}
 const timer=setTimeout(local,10000);
 (async()=>{let d=null;try{d=await window.claude?.use?.('db')}catch{}
   if(!d){clearTimeout(timer);return local()}
   if(ready&&edited)return;
-  d.collection('sem').onSnapshot(q=>{if(q.metadata?.fromCache&&!q.docs.length)return;if(!db){stored=null;let k;try{k=JSON.parse(localStorage.getItem('plan8'))}catch{}if(!q.docs.length&&(edited||k?.length==8)){clearTimeout(timer);db=d;if(!edited)k.forEach((l,i)=>take(i,l,tidy));ready=true;save([0,1,2,3,4,5,6,7]);draw();return align()}if(edited)return}
+  d.collection('sem').onSnapshot(q=>{if(q.metadata?.fromCache&&!q.docs.length)return;if(!db){stored=null;let k;try{k=JSON.parse(localStorage.getItem('plan8'))}catch{}if(!q.docs.length&&(edited||k?.length==8)){clearTimeout(timer);db=d;if(!edited)k.forEach((l,i)=>take(i,l,tidy));ready=true;window.__moved=!edited;save([0,1,2,3,4,5,6,7]);draw();return align()}if(k?.length==8&&k.some(l=>l.length))guestBar(k);if(edited)return}
     clearTimeout(timer);if(!db)S=plan();db=d;
     for(const x of q.docs){const s=+x.id,v=x.data();if(s>=0&&s<8&&!dirty.has(s)&&!busy&&Array.isArray(v?.list))take(s,v.list)}
     const first=!ready;ready=true;if(!G)draw();if(first){hint();if(!CFG.tpl&&!S.flat().length)openCls()}if(!q.metadata?.fromCache&&!aligned)align()},()=>{clearTimeout(timer);local()})})();
@@ -645,4 +735,4 @@ const back=d=>{if(!d||d.view==null)return;view=d.view;zoom=d.zoom;cols=d.cols;dr
 hot?.ready?hot.ready(back):back(hot?.data);
 }
 if(!window.HOLD)boot();
-</script><script type="module" src="app.js?v=3"></script></body></html>
+</script><script type="module" src="app.js?v=4"></script></body></html>

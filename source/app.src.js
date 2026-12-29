@@ -12,7 +12,7 @@ const NAME = /^[a-z0-9_]{3,20}$/;
 const show = n => { for (const i of ['v-load', 'v-login', 'v-setup']) $(i).hidden = i !== n; $('gate').hidden = !n; $('shell').hidden = !!n; document.body.classList.toggle('gated', !!n); };
 const tell = (id, t) => { $(id).textContent = t; };
 const ERR = {
-  'auth/invalid-credential': '信箱或密碼不對。還沒有帳號的話，請按「註冊新帳號」。',
+  'auth/invalid-credential': '信箱或密碼不對。還沒有帳號的話，請按下面的「註冊新帳號」。',
   'auth/wrong-password': '信箱或密碼不對。', 'auth/user-not-found': '信箱或密碼不對。',
   'auth/email-already-in-use': '這個信箱已經有帳號了，請直接登入。',
   'auth/weak-password': '密碼至少要 8 個字。', 'auth/password-does-not-meet-requirements': '密碼強度不夠，請換長一點的。',
@@ -28,7 +28,7 @@ let auth, db, me, prof, links = [], busy = {}, subs = {}, S = null, YR = [], pic
 /* ---------- 登入 ---------- */
 const cfg = window.FIREBASE_CONFIG;
 if (!cfg?.apiKey || /貼上/.test(cfg.apiKey)) { show('v-load'); tell('load', '這個網站還沒接上 Firebase。請照「設定步驟」把 config.js 填好。'); }
-else start();
+else queueMicrotask(start);
 
 function start() {
   show('v-load');
@@ -40,24 +40,52 @@ function start() {
   let seen = false;
   onAuthStateChanged(auth, async u => {
     if (seen && !u) return location.reload();
-    if (!u) return show('v-login');
-    if (seen) return; seen = true; me = u; show('v-load'); tell('load', '讀取你的帳號…');
+    if (!u) return location.hash === '#try' ? guest() : show('v-login');
+    if (guestOn) return location.reload();
+    if (seen) return; seen = true; me = u; $('l-pass').value = ''; $('login').remove(); show('v-load'); tell('load', '登入成功，正在讀取你的課表…'); at('#plan', '已登入');
     try {
       const s = await getDoc(doc(db, 'users', u.uid));
-      if (s.exists()) { prof = s.data(); enter(); } else show('v-setup');
+      if (s.exists()) { prof = s.data(); enter(); } else { show('v-setup'); if (old()) { $('s-tl').hidden = true; $('s-guest').hidden = false; } }
     } catch (e) { tell('load', why(e)); }
   });
 }
-const act = async (msg, f) => { tell(msg, '處理中…'); try { await f(); tell(msg, ''); } catch (e) { tell(msg, why(e)); } };
-$('login').onsubmit = e => {
-  e.preventDefault(); const m = $('l-mail').value.trim(), p = $('l-pass').value, isNew = e.submitter?.id === 'join';
-  if (!m || !p) return tell('m-login', '請填信箱和密碼。');
-  if (isNew && p.length < 8) return tell('m-login', '密碼至少要 8 個字。');
-  act('m-login', () => isNew ? createUserWithEmailAndPassword(auth, m, p) : signInWithEmailAndPassword(auth, m, p));
+/* 網址與標題跟著狀態變，使用者和工具都看得出目前在哪一步 */
+function at(hash, t) { try { history.replaceState(null, '', location.pathname + location.search + hash); } catch { } document.title = (t ? t + '｜' : '') + '八學期課表規劃'; }
+let isNew = false;
+const old = () => { try { const k = JSON.parse(localStorage.getItem('plan8')); return k?.length === 8 && k.some(l => l.length); } catch { return false; } };
+const note = (t, bad) => { $('m-login').className = bad ? 'say err' : 'say'; tell('m-login', t); };
+$('mode').onclick = () => {
+  isNew = !isNew; $('l-h').textContent = isNew ? '註冊新帳號' : '登入'; $('in').textContent = isNew ? '註冊' : '登入';
+  $('mode').textContent = isNew ? '已經有帳號？登入' : '第一次使用？註冊新帳號'; $('l-rule').hidden = !isNew; $('forgot').hidden = isNew;
+  $('l-pass').autocomplete = isNew ? 'new-password' : 'current-password'; note('');
 };
+$('l-see').onchange = () => { $('l-pass').type = $('l-see').checked ? 'text' : 'password'; };
+$('login').onsubmit = async e => {
+  e.preventDefault(); const m = $('l-mail').value.trim(), p = $('l-pass').value;
+  if (!m || !p) return note('請填信箱和密碼。', 1);
+  if (isNew) {
+    if (p.length < 8) return note('密碼至少要 8 個字。', 1);
+    const low = p.toLowerCase(), id = m.toLowerCase();
+    if (low === id || low === id.split('@')[0]) return note('密碼不能和信箱或信箱前面的帳號相同，請換一組。', 1);
+    if (/^(\d)\1+$|^1?1[01]\d{7}$|^12345678\d*$/.test(p)) return note('這組密碼像學號或太好猜，請換一組。', 1);
+  }
+  note(isNew ? '註冊中…' : '登入中…'); $('in').disabled = true;
+  try { await (isNew ? createUserWithEmailAndPassword(auth, m, p) : signInWithEmailAndPassword(auth, m, p)); }
+  catch (x) { note((isNew ? '註冊沒有成功：' : '登入沒有成功：') + why(x), 1); $('in').disabled = false; $('l-pass').focus(); }
+};
+/* 免登入試用：課表存在瀏覽器，註冊後自動帶進帳號 */
+let guestOn = false;
+function guest() {
+  if (guestOn) return; guestOn = true; show(''); at('#try', '試用中'); tell('who', '試用中，課表只存在這個瀏覽器'); $('soc').hidden = true; $('out').textContent = '登入或註冊';
+  $('out').onclick = () => { at('', ''); location.reload(); };
+  window.GUEST = true; window.CFG = { start: 114, tpl: false }; window.claude = undefined; save(); window.boot();
+}
+$('try').onclick = guest;
+if (old()) { tell('t-note', '這個瀏覽器有你上次試用排的課表，可以接著用，或登入後帶進帳號。'); $('try').textContent = '繼續試用'; }
+
 $('forgot').onclick = async () => {
-  const m = $('l-mail').value.trim(); if (!m) return tell('m-login', '先在上面填信箱，再按一次。');
-  try { await sendPasswordResetEmail(auth, m); tell('m-login', '如果這個信箱有帳號，重設密碼的信已經寄出。'); } catch (e) { tell('m-login', why(e)); }
+  const m = $('l-mail').value.trim(); if (!m) return note('先在上面填信箱，再按一次。', 1);
+  try { await sendPasswordResetEmail(auth, m); note('如果這個信箱有帳號，重設密碼的信已經寄出。'); } catch (e) { note(why(e), 1); }
 };
 $('out0').onclick = $('out').onclick = () => signOut(auth);
 
@@ -75,13 +103,14 @@ $('setup').onsubmit = async e => {
 };
 
 /* ---------- 進入課表 ---------- */
+function save() { window.saveFile = async (n, t) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'application/json' })); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); }; }
 function enter() {
-  show(''); tell('who', prof.name); window.CFG = { start: prof.start, tpl: prof.tpl };
+  show(''); at('#plan', prof.name); tell('who', prof.name + '，已登入'); window.CFG = { start: prof.start, tpl: prof.tpl };
   window.claude = { use: async n => n !== 'db' ? null : {
     collection: () => ({ onSnapshot: (ok, bad) => onSnapshot(collection(db, 'users', me.uid, 'sem'), { includeMetadataChanges: true }, q => ok({ metadata: q.metadata, docs: q.docs.map(d => ({ id: d.id, data: () => d.data() })) }), bad) }),
     doc: p => ({ set: v => setDoc(doc(db, 'users', me.uid, 'sem', p.split('/')[1]), v) })
   } };
-  window.saveFile = async (n, t) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'application/json' })); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); };
+  save();
   getDoc(doc(db, 'busy', me.uid)).then(s => { sent = JSON.stringify(s.data()?.t || {}); push(); }).catch(() => { });
   window.onPlan = (s, y) => { S = s; YR = y; clearTimeout(timer); timer = setTimeout(push, 1200); if (document.body.classList.contains('soc')) paint(); };
   window.boot();
